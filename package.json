@@ -1,0 +1,17 @@
+{
+  "name": "gonagamuwa-stores-tauri-offline",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Gonagamuwa Stores v5 Windows offline Tauri SQLite, improved UI, splash, 2-up A4 printing and manual backup",
+  "scripts": {
+    "desktop": "tauri dev",
+    "build:windows": "tauri build --bundles nsis"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
