@@ -5,3 +5,6 @@ Chrome Test ZIP එක නොව මෙම complete Project ZIP එක GitHub �
 වැඩ කරන v4 install එකේ Backup එකක් මුලින් ගන්න.
 GitHub Actions > Build Tauri Windows EXE > Run workflow.
 Build වූ installer එකේ Login, Theme, Supplier Pagination, Manual Backup සහ A4 Two-copy Print පරීක්ෂා කරන්න.
+
+### v5.0 Suppliers revert
+සැපයුම්කරුවන් ලැයිස්තුව v4 ආකාරයට (pagination නැතුව) ආපසු සැකසුවා. Tea Records pagination වෙනස් නැහැ. අනෙක් v5 features නොවෙනස්.

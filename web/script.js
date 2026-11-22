@@ -417,8 +417,6 @@ function esc(value){return String(value ?? '').replace(/[&<>"']/g, ch=>({'&':'&a
 function person(id){return people.find(p=>p.id===id)}
 function money(n){return 'රු. '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 let editingPersonId=null;
-const PEOPLE_PAGE_SIZE=50;
-let peoplePage=0;
 function cancelPersonEdit(){
   editingPersonId=null;
   ['pid','pname','phone'].forEach(id=>$(id).value='');
@@ -431,7 +429,7 @@ function startPersonEdit(id){
   const p=person(id);
   if(!p){alert('සැපයුම්කරු සොයාගත නොහැක.');return}
   // A supplier has been explicitly selected: clear the filter and restore the list.
-  if($('peopleSearch').value){$('peopleSearch').value='';peoplePage=0;renderPeople()}
+  if($('peopleSearch').value){$('peopleSearch').value='';renderPeople()}
   editingPersonId=id;
   $('pid').value=p.id;
   $('pname').value=p.name;
@@ -470,7 +468,6 @@ function addPerson(){
       save('tea_credits',credits);
     }
     save('tea_people',people);
-    peoplePage=Math.floor(Math.max(0,people.findIndex(p=>p.id===id))/PEOPLE_PAGE_SIZE);
     cancelPersonEdit();
     if(selectedLeaf===oldId){
       $('leafPersonSearch').value=''; // Clear stale search after ID/name update.
@@ -483,7 +480,6 @@ function addPerson(){
             deductId:selectedDeduct===oldId?id:selectedDeduct});
   } else {
     people.push({id,name,phone,welfareMember});save('tea_people',people);
-    peoplePage=Math.floor((people.length-1)/PEOPLE_PAGE_SIZE);
     cancelPersonEdit();render();
   }
 }
@@ -491,20 +487,11 @@ function renderPeople(){
   const query=$('peopleSearch').value.trim().toLocaleLowerCase();
   const matching=people.map((p,i)=>({...p,originalIndex:i})).filter(p=>
     p.id.toLocaleLowerCase().includes(query)||p.name.toLocaleLowerCase().includes(query));
-  const totalPages=Math.max(1,Math.ceil(matching.length/PEOPLE_PAGE_SIZE));
-  peoplePage=Math.max(0,Math.min(peoplePage,totalPages-1));
-  const start=peoplePage*PEOPLE_PAGE_SIZE;
-  const current=matching.slice(start,start+PEOPLE_PAGE_SIZE);
   $('peopleSearchCount').textContent=`${matching.length} / ${people.length} සැපයුම්කරුවන්`;
-  $('peoplePageInfo').textContent=`${matching.length?start+1:0}–${Math.min(start+PEOPLE_PAGE_SIZE,matching.length)} / ${matching.length} · පිටුව ${peoplePage+1} / ${totalPages}`;
-  $('peoplePrev').disabled=peoplePage===0;
-  $('peopleNext').disabled=peoplePage>=totalPages-1;
-  $('peopleRows').innerHTML=current.length?current.map(p=>
+  $('peopleRows').innerHTML=matching.length?matching.map(p=>
     `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}${p.welfareMember?'<span class="welfare-member-badge" title="සුභසාධන අරමුදලේ සාමාජිකයි">✓ සම්බන්ධයි</span>':''}</td><td>${esc(p.phone||'')}</td><td><div class="actions" style="margin-top:0"><button type="button" class="secondary supplier-edit-btn" data-edit-person-index="${p.originalIndex}">✏️ වෙනස් කරන්න</button><button type="button" class="danger supplier-edit-btn" data-delete-person-index="${p.originalIndex}">මකන්න</button></div></td></tr>`).join(''):
     '<tr><td colspan="4" class="note">ගැළපෙන සැපයුම්කරුවන් හමු නොවුණා.</td></tr>';
 }
-$('peoplePrev').addEventListener('click',()=>{if(peoplePage>0){peoplePage--;renderPeople()}});
-$('peopleNext').addEventListener('click',()=>{peoplePage++;renderPeople()});
 // WhatsApp Click-to-Chat: the exact kg entered in the "දලු ප්‍රමාණය" field
 // or, immediately after saving, the kg of that last saved individual entry.
 // This only composes a message; sending happens in WhatsApp at the user's choice.
@@ -618,7 +605,7 @@ function renderLeafPersonOptions(preferredId,searchChanged=false){
   $('leafMatchCount').textContent=query?`ප්‍රතිඵල ${matching.length}ක්`:`සැපයුම්කරුවන් ${matching.length}ක්`;
   updateWhatsappButton();
 }
-$('peopleSearch').addEventListener('input',()=>{peoplePage=0;renderPeople()});
+$('peopleSearch').addEventListener('input',renderPeople);
 $('peopleSearch').addEventListener('keydown',event=>{
   if(event.key!=='Enter')return;
   event.preventDefault();
