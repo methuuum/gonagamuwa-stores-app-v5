@@ -77,9 +77,9 @@
  <div class="brand-copy"><h1>ගෝනගමුව ස්ටෝර්ස්</h1><small>Created By Methuuum <span class="brand-sep">✦</span> TEA COLLECTION</small></div></div>
  <div class="admin-tools">
   <span class="date-pill"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span id="today"></span></span>
-  <button id="settingsTrigger" type="button" aria-controls="settingsPanel" aria-haspopup="dialog" aria-expanded="false" title="සැකසුම් විවෘත කරන්න">
+  <span class="date-pill clock-pill"><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="premiumClock"></span></span><button id="premiumBell" type="button" aria-label="දැනුම්දීම්" title="දැනුම්දීම්"><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+  <button id="settingsTrigger" type="button" aria-label="සැකසුම්" aria-controls="settingsPanel" aria-haspopup="dialog" aria-expanded="false" title="සැකසුම් විවෘත කරන්න">
     <svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.8 1.8-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V20h-2.55v-.09a1.65 1.65 0 0 0-1.05-1.53 1.65 1.65 0 0 0-1.81.34l-.06.06-1.8-1.8.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H4v-2.55h.09a1.65 1.65 0 0 0 1.53-1.05 1.65 1.65 0 0 0-.34-1.81l-.06-.06 1.8-1.8.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V4h2.55v.09a1.65 1.65 0 0 0 1.05 1.53 1.65 1.65 0 0 0 1.81-.34l.06-.06 1.8 1.8-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H20v2.55h-.09A1.65 1.65 0 0 0 18.4 15z"/></svg>
-    <span>සැකසුම්</span>
   </button>
  </div>
 </header>
@@ -96,6 +96,7 @@
 <section id="home" class="page active">
  <div class="section-intro"><div><div class="section-eyebrow">MONTHLY OVERVIEW</div><h2>අද සහ මාසයේ සාරාංශය</h2></div><span class="online-chip"><span class="chip-led"></span> LOCAL WORKSPACE</span></div>
  <div class="cards"><div class="card metric-card metric-supplier"><div class="metric-top"><span class="metric-icon"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="metric-indicator">● LIVE VIEW</span></div><small>ලියාපදිංචි සැපයුම්කරුවන්</small><div class="value" id="nPeople">0</div><div class="metric-foot">GONAGAMUWA STORES</div></div><div class="card metric-card metric-leaves"><div class="metric-top"><span class="metric-icon"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-8 0-14 2.5-14 11a5 5 0 0 0 5 5c8.5 0 11-6 9-16Z"/><path d="M4 21c3.5-6 7-9 12-12"/></svg></span><span class="metric-indicator">● LIVE VIEW</span></div><small>මෙම මාසයේ දලු (කි.ග්‍රෑ.)</small><div class="value" id="mKg">0</div><div class="metric-foot">GONAGAMUWA STORES</div></div><div class="card metric-card metric-gross"><div class="metric-top"><span class="metric-icon"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 16l4-5 3 2 6-8"/></svg></span><span class="metric-indicator">● LIVE VIEW</span></div><small>මෙම මාසයේ දලු මුදල</small><div class="value" id="mGross">රු. 0</div><div class="metric-foot">GONAGAMUWA STORES</div></div><div class="card metric-card metric-credit"><div class="metric-top"><span class="metric-icon"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 9h18M16 15h2"/><path d="M6 5V4a2 2 0 0 1 2-2h10"/></svg></span><span class="metric-indicator">● LIVE VIEW</span></div><small>මුළු ඉතිරි කඩ ණය</small><div class="value" id="debtTotal">රු. 0</div><div class="metric-foot">GONAGAMUWA STORES</div></div></div>
+ <div class="premium-dashboard"><section class="panel premium-graph"><div class="premium-heading"><div><small>දෛනික දලු එකතුව</small><h3>මෙම මාසයේ දලු සටහන්</h3></div><div><small>අද දලු</small><strong id="premiumToday">0 kg</strong></div></div><small id="premiumChartMax"></small><div id="premiumChart" aria-label="දිනපතා දලු කිලෝ ප්‍රස්ථාරය"></div></section><section class="panel premium-activity"><h3>ඉක්මන් ක්‍රියා</h3><div class="premium-quick"><button data-quick="leaves">＋ දලු සටහන්</button><button data-quick="credit">＋ කඩ ණය</button><button data-quick="people">＋ සැපයුම්කරුවන්</button><button data-quick="reports">වාර්තා</button></div><h3>මෑත ක්‍රියාකාරකම්</h3><div id="premiumRecent"></div></section></div>
  <div class="panel getting-started"><span class="start-icon"><svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h-2a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 12h8M8 16h5"/></svg></span><div><b>ආරම්භ කිරීමට</b><p class="note">පළමුව සැපයුම්කරුවන් ලියාපදිංචි කරන්න. ඉන්පසු දිනපතා දලු කිලෝ සහ කඩ ණය ඇතුළත් කරන්න. බිල්පත් සැකසීමේදී මාසය, කිලෝවක මිල සහ බර අඩු කරන ප්‍රතිශතය ඇතුළත් කරන්න.</p></div></div>
 </section>
 
@@ -113,7 +114,7 @@
   </div>
   <div class="supplier-search-bar">
     <div class="search-field"><label for="peopleSearch">🔎 ID එකෙන් හෝ නමෙන් සැපයුම්කරුවන් සොයන්න</label><input id="peopleSearch" type="search" placeholder="උදා: TEA001 / කමල්" autocomplete="off"></div>
-    <p class="note" id="peopleSearchCount" aria-live="polite"></p>
+    <label for="peopleWelfareFilter">සුභසාධන සාමාජිකත්වය</label><select id="peopleWelfareFilter"><option value="all">සියලුම සැපයුම්කරුවන්</option><option value="yes">සුභසාධන සාමාජිකයින්</option><option value="no">සාමාජිකයින් නොවන</option></select><p class="note" id="peopleSearchCount" aria-live="polite"></p>
   </div>
   <div class="tablewrap"><table><thead><tr><th>ID</th><th>නම / සුභසාධන සාමාජිකත්වය</th><th>දුරකථන අංකය</th><th>වෙනස්කම්</th></tr></thead><tbody id="peopleRows"></tbody></table></div>
 </section>
@@ -147,7 +148,7 @@
       </div>
       <div class="sheet-stat"><strong id="sheetMonthTitle"></strong><small id="sheetMonthSummary"></small></div>
     </div>
-    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය කොළ පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ.</p></div>
+    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය නිල් පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ.</p></div>
       <div class="sheet-page-controls" id="sheetPaginationTop"></div>
     </div>
     <div class="sheet-tablewrap" role="region" aria-label="මාසික දලු ෂීට් එක" tabindex="0">
@@ -375,7 +376,7 @@
       <label id="reportBillPaperSizeWrap" class="report-bill-paper-size" for="reportBillPaperSize" hidden>බිල්පත් කඩදාසිය
         <select id="reportBillPaperSize" aria-label="බිල්පත් මුද්‍රණ ප්‍රමාණය"><option value="a5" selected>A5 — A4 බාගය</option><option value="a4">A4 — සම්පූර්ණ පිටුව</option><option value="a4two">A4 Landscape — එකම බිල පිටපත් 2ක්</option></select>
       </label>
-      <button id="reportPrintBtn" type="button" class="report-print-btn" title="PDF ලෙස සුරකිද්දී ID, නම, මාසය සහ අවුරුද්ද ඇතුළත් filename එකක් යෝජනා වේ">🖨 මුද්‍රණය / PDF</button>
+      <button id="reportPrintBtn" type="button" class="report-print-btn" title="PDF ලෙස සුරකිද්දී ID, නම, මාසය සහ අවුරුද්ද ඇතුළත් filename එකක් යෝජනා වේ">🖨 මුද්‍රණය / PDF</button><button id="blankSheetPrintBtn" type="button" class="report-print-btn">▦ හිස් දලු ෂීට් / A3</button>
     </div>
   </div>
   <div id="reportEmpty" class="billing-empty-state" hidden><span class="billing-empty-icon" aria-hidden="true">▤</span><h3>සැපයුම්කරුවෙක් තෝරන්න</h3><p>ID එකෙන් හෝ නමෙන් Search කරලා මාසික බිල්පත බලන්න.</p></div>
@@ -584,7 +585,10 @@
 </dialog>
 
 <dialog id="v5DeleteDialog" class="v5-delete-dialog" aria-labelledby="v5DeleteTitle"><div class="v5-delete-symbol">!</div><h2 id="v5DeleteTitle">මකා දැමීම තහවුරු කරන්න</h2><p id="v5DeleteMessage">මෙම සටහන මකා දමන්නද?</p><p class="v5-delete-note">මකා දැමූ දත්ත නැවත ලබාගැනීමට Backup එකක් අවශ්‍ය විය හැක.</p><div class="v5-delete-actions"><button id="v5DeleteCancel" type="button" class="secondary">අවලංගු කරන්න</button><button id="v5DeleteProceed" type="button" class="danger">ඔව්, මකන්න</button></div></dialog>
+<dialog id="premiumNotifications"><div class="premium-heading"><h2>දැනුම්දීම්</h2><button id="premiumClose" class="secondary">✕</button></div><div id="premiumHistory"></div><button id="premiumClear" class="secondary">ලැයිස්තුව හිස් කරන්න</button></dialog>
 <script src="startup-splash.js" defer></script>
 <script src="v5-features.js" defer></script>
+<script src="update-ui.js" defer></script>
+<script src="premium.js" defer></script>
 <script src="tauri-bridge.js" defer></script>
 </body></html>

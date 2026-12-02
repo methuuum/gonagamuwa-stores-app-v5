@@ -1,3 +1,10 @@
+if (!window.__TAURI__) {
+const prefix='gonagamuwa_v5_blue_test:';
+const keys={tea_people:'people',tea_leaves:'leaves',tea_credits:'credits',tea_extra_deductions:'deductions',tea_billing_settings:'billingSettings',tea_confirmed_settlements:'settlements',tea_monthly_welfare:'welfareMonthlySettings'};
+window.GonagamuwaOffline={read:k=>localStorage.getItem(prefix+k),save:(k,v)=>localStorage.setItem(prefix+k,JSON.stringify(v)),batch:entries=>entries.forEach(([k,v])=>v===null?localStorage.removeItem(prefix+k):localStorage.setItem(prefix+k,v)),flush:async()=>{},backupToChosenLocation:async()=>{const data={};for(const [k,v] of Object.entries(keys))data[v]=JSON.parse(localStorage.getItem(prefix+k)||(['billingSettings','welfareMonthlySettings'].includes(v)?'{}':'[]'));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='Gonagamuwa_Test_Backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return a.download}};
+const script=document.createElement('script');script.src='script.js';script.onload=()=>document.dispatchEvent(new Event('gonagamuwa:app-ready'));script.onerror=()=>document.dispatchEvent(new Event('gonagamuwa:app-failed'));document.body.append(script);
+
+} else {
 /* Tauri v2 bridge. The old UI has synchronous reads. We preload its seven keys,
    and serialize all asynchronous writes. Backups and app exit await all writes. */
 const {core:{invoke},window:{getCurrentWindow},dialog:{save:chooseBackupSavePath}} = window.__TAURI__;
@@ -45,3 +52,5 @@ async function main(){
   document.body.appendChild(script);
 }
 main().catch(error=>{document.dispatchEvent(new Event('gonagamuwa:app-failed'));fatal(error);});
+
+}

@@ -161,7 +161,7 @@ function attemptPinLogin(){
   if (pin === ADMIN_PASSWORD){
     sessionStorage.setItem(SESSION_KEY, '1');
     pinInput.value='';clearPinError();paintPinProgress();
-    setLoggedIn(true); // Directly show the existing dashboard; no second tap required.
+    window.taskToast("සාර්ථකව ඇතුළු වුණා."); setLoggedIn(true); // Directly show the existing dashboard; no second tap required.
   } else {
     pinError.textContent='PIN අංකය වැරදියි. නැවත උත්සාහ කරන්න.';
     pinLoginPanel.classList.remove('pin-invalid');
@@ -199,7 +199,7 @@ else pinSmallScreen.addListener(adaptPinInput);
 document.getElementById('logoutBtn').addEventListener('click', ()=>{
   closeSettings(false);
   sessionStorage.removeItem(SESSION_KEY);
-  setLoggedIn(false);
+  setLoggedIn(false);window.taskToast('සාර්ථකව පිටවුණා.');
 });
 setLoggedIn(sessionStorage.getItem(SESSION_KEY)==='1');
 
@@ -207,7 +207,7 @@ const $=id=>document.getElementById(id);
 const localDB=window.GonagamuwaOffline;
 if(!localDB)throw new Error('Windows SQLite service not available. Open the installed Windows application.');
 const load=k=>JSON.parse(localDB.read(k)||'[]');
-const save=(k,v)=>localDB.save(k,v);
+const save=(k,v)=>{localDB.save(k,v); const labels={tea_people:'සැපයුම්කරු',tea_leaves:'දලු සටහන්',tea_credits:'කඩ ණය',tea_extra_deductions:'අඩුකිරීම්',tea_billing_settings:'මාසික සැකසුම්',tea_confirmed_settlements:'බිල්පත්',tea_monthly_welfare:'සුභසාධන'}; window.notifyAfterSave(localDB,(labels[k]||'දත්ත')+' සුරකින ලදී.');};
 let people=load('tea_people'), leaves=load('tea_leaves'), credits=load('tea_credits'), deductions=load('tea_extra_deductions'); if(!Array.isArray(deductions))deductions=[];
 let settlements=load('tea_confirmed_settlements'); if(!Array.isArray(settlements))settlements=[];
 // One welfare amount per month, applied only when the selected supplier is a member.
@@ -486,7 +486,7 @@ function addPerson(){
 function renderPeople(){
   const query=$('peopleSearch').value.trim().toLocaleLowerCase();
   const matching=people.map((p,i)=>({...p,originalIndex:i})).filter(p=>
-    p.id.toLocaleLowerCase().includes(query)||p.name.toLocaleLowerCase().includes(query));
+    (p.id.toLocaleLowerCase().includes(query)||p.name.toLocaleLowerCase().includes(query)) && ($('peopleWelfareFilter').value==='all'||!!p.welfareMember===($('peopleWelfareFilter').value==='yes')));
   $('peopleSearchCount').textContent=`${matching.length} / ${people.length} සැපයුම්කරුවන්`;
   $('peopleRows').innerHTML=matching.length?matching.map(p=>
     `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}${p.welfareMember?'<span class="welfare-member-badge" title="සුභසාධන අරමුදලේ සාමාජිකයි">✓ සම්බන්ධයි</span>':''}</td><td>${esc(p.phone||'')}</td><td><div class="actions" style="margin-top:0"><button type="button" class="secondary supplier-edit-btn" data-edit-person-index="${p.originalIndex}">✏️ වෙනස් කරන්න</button><button type="button" class="danger supplier-edit-btn" data-delete-person-index="${p.originalIndex}">මකන්න</button></div></td></tr>`).join(''):
@@ -606,6 +606,7 @@ function renderLeafPersonOptions(preferredId,searchChanged=false){
   updateWhatsappButton();
 }
 $('peopleSearch').addEventListener('input',renderPeople);
+$('peopleWelfareFilter').addEventListener('change',renderPeople);
 $('peopleSearch').addEventListener('keydown',event=>{
   if(event.key!=='Enter')return;
   event.preventDefault();
@@ -1076,7 +1077,7 @@ $('deductionRows').addEventListener('click',async event=>{
  if(!item||item.id!==$('deductionPerson').value||!deductionTabTypes().includes(item.type))return;
  if(closedDeductionRecord(item)){alert('තහවුරු කළ බිලකට අදාළ අඩුකිරීම මකා දැමිය නොහැක.');return}
  if(!await window.confirmV5Delete('මෙම අඩුකිරීම් සටහන මකන්නද?'))return;
- deductions.splice(index,1);save('tea_extra_deductions',deductions);render();
+ deductions.splice(index,1);save('tea_extra_deductions',deductions);window.notifyAfterSave(localDB,'අඩුකිරීම මකා දමන ලදී.');render();
 });
 document.querySelectorAll('[data-deduction-type]').forEach(btn=>btn.addEventListener('click',()=>{
  activeDeductionTab=btn.dataset.deductionType;
@@ -1607,6 +1608,7 @@ function renderReportPreview(){
  $('reportEmpty').querySelector('h3').textContent=confirmedMode?'තහවුරු කළ බිලක් තෝරන්න':'සැපයුම්කරුවෙක් තෝරන්න';
  $('reportEmpty').querySelector('p').textContent=confirmedMode?'ඉහත ලැයිස්තුවෙන් බිලක් Click කළාම අවසාන බිල පෙන්වනවා.':'ID එකෙන් හෝ නමෙන් Search කරලා මාසික බිල්පත බලන්න.';
  $('reportSheetPreview').hidden=reportState.mode!=='sheet';
+ $('blankSheetPrintBtn').hidden=reportState.mode!=='sheet';
  $('reportLedgerPreview').hidden=reportState.mode!=='ledger';
  $('reportBillPreview').hidden=!(billMode||confirmedMode)||!hasPerson;
  $('reportPrintBtn').hidden=confirmedMode&&!hasPerson;
@@ -1712,7 +1714,7 @@ function batchExportStem(bills,scope){
 function beginNamedPrint(filename){
  document.title=filename;
  printTitleActive=true;
- requestAnimationFrame(()=>window.print());
+ window.taskToast("මුද්‍රණ පෙරදසුන සූදානම්."); requestAnimationFrame(()=>window.print());
 }
 // Compile printable bill copies from saved confirmed snapshots ONLY; never writes ledgers.
 function printableBillClone(){
@@ -1798,6 +1800,7 @@ $('reportPrintSelectedBtn').addEventListener('click',()=>printConfirmedBills(sel
 $('reportDownloadSelectedBtn').addEventListener('click',()=>downloadConfirmedBills(selectedConfirmedMonthBills(),'selected'));
 $('reportPrintAllBtn').addEventListener('click',()=>printConfirmedBills(confirmedMonthBills(),'all'));
 $('reportDownloadAllBtn').addEventListener('click',()=>downloadConfirmedBills(confirmedMonthBills(),'all'));
+$('blankSheetPrintBtn').addEventListener('click',()=>printBlankSheet(reportState.month,sortedSuppliers()));
 $('reportPrintBtn').addEventListener('click',()=>{
   if(reportState.mode==='bill'&&!person(reportState.personId))return;
   if(reportState.mode==='confirmed'&&!confirmedBill(reportState.personId,reportState.month))return;
@@ -1860,7 +1863,7 @@ async function del(arr,key,i,description){
  if(key==='tea_leaves' && closedLeaf(item.id,String(item.date).slice(0,7))){alert('තහවුරු කළ බිලකට අදාළ දලු සටහන මකා දැමිය නොහැක.');return}
  if(key==='tea_credits' && closedCreditRecord(item)){alert('තහවුරු කළ බිලකට අදාළ ණය සටහන මකා දැමිය නොහැක.');return}
  if(key==='tea_people' && (settlements.some(s=>s.supplierId===item.id)||deductions.some(d=>d.id===item.id))){alert('මෙම සැපයුම්කරුට තහවුරු කළ බිල්පත් තිබෙන බැවින් මකා දැමිය නොහැක.');return}
- if(!await window.confirmV5Delete(description||'මෙම සටහන මකා දමන්නද?'))return;arr.splice(i,1);save(key,arr);render()
+ if(!await window.confirmV5Delete(description||'මෙම සටහන මකා දමන්නද?'))return;arr.splice(i,1);save(key,arr);window.notifyAfterSave(localDB,'සටහන මකා දමන ලදී.');render()
 }
 function render(selection={}){
   const selectedLeaf=selection.leafId ?? $('leafPerson').value;
@@ -1879,7 +1882,7 @@ function render(selection={}){
   reportSelectedOption();
 renderLeafSheet();
 renderCreditPreview();renderDeductionPreview();
-let m=today.slice(0,7),kg=leaves.filter(l=>l.date.slice(0,7)===m).reduce((s,l)=>s+l.kg,0);$('nPeople').textContent=people.length;$('mKg').textContent=kg.toFixed(2);$('mGross').textContent=money(kg*0);$('debtTotal').textContent=money(people.reduce((s,p)=>s+debtAtDate(p.id,today),0));updateDashboardGross();renderBillPreview();renderReportPreview();}
+let m=today.slice(0,7),kg=leaves.filter(l=>l.date.slice(0,7)===m).reduce((s,l)=>s+l.kg,0);$('nPeople').textContent=people.length;$('mKg').textContent=kg.toFixed(2);$('mGross').textContent=money(kg*0);$('debtTotal').textContent=money(people.reduce((s,p)=>s+debtAtDate(p.id,today),0));updateDashboardGross();renderBillPreview();renderReportPreview();window.premiumDashboard?.(leaves,today);}
 async function backup(){
   try{
     const output=await localDB.backupToChosenLocation();
