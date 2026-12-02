@@ -1,50 +1,148 @@
-# Gonagamuwa Stores 5.0 — Windows Offline Edition
+<div align="center">
 
-Offline Windows tea collection, supplier account, shop-credit and monthly billing system built with **Tauri 2 + SQLite**. The UI is in Sinhala.
+<img src="web/icon.png" width="110" alt="Gonagamuwa Stores logo" />
+
+# GONAGAMUWA STORES
+###  ගෝනගමුව ස්ටෝර්ස් · BLUE GLASS EDITION
+
+<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=19&pause=1400&color=3B82F6&center=true&vCenter=true&width=650&lines=Modern+Tea+Collection+Management;Offline+Business+Management;Designed+for+Everyday+Operations" alt="Modern tea collection management" />
+
+![Version](https://img.shields.io/badge/Version-5.1.0-2563EB?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?style=for-the-badge&logo=windows)
+![Offline](https://img.shields.io/badge/Mode-Offline-1E40AF?style=for-the-badge)
+![Language](https://img.shields.io/badge/UI-Sinhala-60A5FA?style=for-the-badge)
+
+**A modern desktop management system for Sri Lankan tea collection businesses.**
+
+[Features](#features) · [Installation](#installation) · [Development](#development) · [Data Safety](#data-safety)
+
+[![Releases](https://img.shields.io/badge/Windows-View_Releases-2563EB?style=for-the-badge&logo=github)](https://github.com/methuuum/gonagamuwa-stores-app-v5/releases)
+
+</div>
+
+---
+
+## Overview
+
+Gonagamuwa Stores brings daily tea leaf collection, supplier accounts, shop credit, deductions and monthly billing into one Sinhala-language Windows desktop application. It is designed for local business operations without a mandatory cloud service, with records stored in a local SQLite database.
 
 ## Features
 
-- Supplier management with search, edit, and pagination (50 suppliers per page). Editing a supplier retains the supplier's page.
-- Tea leaf daily records, shop credit, additional deductions and monthly bills.
-- Confirmed bills, reports, print/PDF output and A4 landscape two-copy printing (slightly larger text).
-- Updated light/dark UI, settings zoom controls and confirmation dialogs for supported destructive record actions.
-- Startup logo animation reading **Gonagamuwa Stores 5.0** (presentation-only; it does not authenticate or manage the database).
-- PIN login using the original working v4 logic.
-- **Manual JSON backup** with a Save As destination picker each time, and JSON restore with confirmation. No scheduled automatic backups.
-- Local SQLite storage. The app does **not** require Firebase or Chrome localStorage.
+| Module | Capabilities |
+| :--- | :--- |
+| Dashboard | Daily and monthly summaries, charts, quick actions and recent activity |
+| Supplier management | Search, edit, pagination and welfare membership filtering |
+| Tea records | Daily weight entries and monthly supplier totals |
+| Shop credit | Credit records, repayments and outstanding balances |
+| Deductions | Additional supplier deductions for monthly settlement |
+| Monthly billing | Bill preparation, confirmation and printable reports |
+| Reports | Monthly tea sheets, confirmed bills and print/PDF output |
+| Blank tea sheets | A3 landscape, 50 suppliers per page, blank weight fields for handwriting |
+| Settings | Light/dark themes, zoom, manual backup and restore |
 
-## Important data safety
+## Blue Glass Edition · v5.1.0
 
-Before updating an existing working installation, use its Settings page to export a manual backup to a separate disk or USB drive. This release keeps the same Tauri application identifier (`lk.gonagamuwa.stores`) to retain the existing SQLite application-data location. **Do not delete the old app's data folder.** Test restore on non-production data before relying on it. An installer build does not prove runtime safety.
+- Premium blue glass-inspired interface with the original top navigation layout.
+- Animated dashboard cards and monthly tea collection charts.
+- Compact top-right notifications with a two-second display duration.
+- Notification center with session-based history.
+- Matching live date and clock pills, plus icon-only notification and settings controls.
+- Refined tables, search controls, dialogs and light/dark themes.
+- Equal-width daily columns and wider total, deducted weight and net weight columns on blank tea sheets.
 
-## Build Windows EXE with GitHub Actions
+## Technology Stack
 
-1. Unzip this project so that `package.json`, `web/`, `src-tauri/` and `.github/` are at the repository root.
-2. Push it to a private GitHub repository, including the hidden `.github/workflows/build-apps.yml` file.
-3. Open **Actions → Build Tauri Windows EXE → Run workflow** on the main branch.
-4. On success, download the **Gonagamuwa-Stores-Tauri-Windows-EXE** artifact and extract the NSIS `.exe` installer.
-5. Test PIN login, settings theme, supplier edit/pagination, zoom, manual backup/restore, and A4 two-copy print preview before production use.
+<div align="center">
 
-### Optional version tags
+![Tauri](https://img.shields.io/badge/Tauri_2-0F172A?style=for-the-badge&logo=tauri&logoColor=FFC131)
+![Rust](https://img.shields.io/badge/Rust-0F172A?style=for-the-badge&logo=rust)
+![SQLite](https://img.shields.io/badge/SQLite-0F172A?style=for-the-badge&logo=sqlite&logoColor=60A5FA)
+![JavaScript](https://img.shields.io/badge/JavaScript-0F172A?style=for-the-badge&logo=javascript)
+![HTML5](https://img.shields.io/badge/HTML5-0F172A?style=for-the-badge&logo=html5)
+![CSS3](https://img.shields.io/badge/CSS3-0F172A?style=for-the-badge&logo=css3&logoColor=60A5FA)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-0F172A?style=for-the-badge&logo=githubactions)
 
-Pushing a `v5.0.0` tag also triggers a build. The workflow stores the installer as an Actions artifact; it does not publish a GitHub Release automatically.
+</div>
+
+```mermaid
+flowchart LR
+    A[Windows desktop UI] --> B[Tauri bridge]
+    B --> C[Rust backend]
+    C --> D[(Local SQLite)]
+    A --> E[Print and PDF]
+    C --> F[JSON backup and restore]
+```
+
+## Installation
+
+1. Back up your existing business data before updating.
+2. Open the repository's [Releases](https://github.com/methuuum/gonagamuwa-stores-app-v5/releases) page.
+3. Download the Windows NSIS `.exe` installer from a published release, when available.
+4. Install over the existing v5 installation without deleting its application data.
+5. Verify supplier records, balances, billing and print previews before using the update for live transactions.
+
+The Windows app uses SQLite and does not require Firebase. The separate Chrome test edition is for development/testing and is not a replacement for the production desktop database.
 
 ## Development
 
-On Windows with Node.js 22+, Rust toolchain and WebView2 installed:
+Requirements: Windows, Node.js 22+, Rust stable, WebView2 and the Windows C++ build tools required by Tauri.
 
-```sh
+```bash
 npm install
 npm run desktop
+```
+
+Run the bridge test and build the Windows installer:
+
+```bash
+node test_bridge.cjs
 npm run build:windows
 ```
 
-`npm run build:windows` creates an NSIS installer under `src-tauri/target/release/bundle/nsis/`.
+Installer output: `src-tauri/target/release/bundle/nsis/`.
 
-## Chrome testing versus Windows
+### GitHub Actions
 
-The separately distributed Chrome Test ZIP uses a `browser-bridge.js` adapter and browser localStorage. **This final Windows project does not use that adapter.** It uses the original Tauri bridge to save data in SQLite. Do not copy the browser test adapter into the Windows project.
+Open **Actions → Build Tauri Windows EXE → Run workflow** to create a Windows installer artifact. Pushing a version tag such as `v5.1.0` also triggers the build and attaches the installer to a draft release. Review and publish the draft after testing.
 
-## Notes
+## Project Structure
 
-Backup and restore can replace financial data: keep a verified backup before restoring. A Google Drive-synced folder may be selected in the Save As dialog, but online upload is managed by Google Drive for desktop, not by this app.
+```text
+.
+├── .github/workflows/     # Windows build and release automation
+├── src-tauri/             # Rust backend and Tauri configuration
+├── web/                   # Sinhala UI, styles and application logic
+├── package.json           # Dependencies and build scripts
+├── test_bridge.cjs        # Bridge tests
+└── README.md
+```
+
+## Data Safety
+
+> [!IMPORTANT]
+> Export a verified JSON backup before updating or restoring. Keep a separate copy outside the application data folder. Do not delete the existing SQLite database.
+
+The application retains the Tauri identifier `lk.gonagamuwa.stores` for v5 data-location compatibility. Backup is manual; automatic cloud backup is not included. Validate the installer and database upgrade on non-production data before relying on it.
+
+## Release History
+
+| Version | Edition |
+| :--- | :--- |
+| v5.1.0 | Blue Glass Edition — interface and reporting improvements |
+| v5.0.0 | Windows Offline Edition — Tauri and SQLite |
+
+See [Releases](https://github.com/methuuum/gonagamuwa-stores-app-v5/releases) for published builds. Windows build and upgrade verification remain required for v5.1.0.
+
+---
+
+<div align="center">
+
+### Designed for local businesses. Built for everyday work.
+
+**Developed by Methuuum**
+
+[![GitHub](https://img.shields.io/badge/GitHub-methuuum-181717?style=for-the-badge&logo=github)](https://github.com/methuuum)
+
+Gonagamuwa Stores · Sri Lanka 🇱🇰
+
+</div>
