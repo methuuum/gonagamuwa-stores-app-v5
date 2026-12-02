@@ -15,13 +15,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install JavaScript dependencies
-        run: npm install --no-audit --no-fund
-      - name: Build Tauri NSIS installer
-        run: npm run build:windows
+      - run: npm install --no-audit --no-fund
+      - run: node test_bridge.cjs
+      - run: npm run build:windows
       - uses: actions/upload-artifact@v4
         with:
           name: Gonagamuwa-Stores-Tauri-Windows-EXE
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 30
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Gonagamuwa-Stores-Tauri-Windows-EXE
+          path: release-files
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Gonagamuwa Stores ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-files/*.exe
+          fail_on_unmatched_files: true
