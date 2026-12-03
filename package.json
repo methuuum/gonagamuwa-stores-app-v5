@@ -1,8 +1,8 @@
 {
   "name": "gonagamuwa-stores-tauri-offline",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "private": true,
-  "description": "Gonagamuwa Stores v5.1 Blue Glass Edition — Windows offline Tauri SQLite",
+  "description": "Gonagamuwa Stores v5.2 Inline Sheet Edition — Windows offline Tauri SQLite",
   "scripts": {
     "desktop": "tauri dev",
     "build:windows": "tauri build --bundles nsis"

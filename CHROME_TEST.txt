@@ -2,3 +2,5 @@ Blue UI test — extract ZIP, open web/index.html in Chrome. PIN: 2964.
 If local file loading is blocked, run python -m http.server 8000 from the web folder and open http://localhost:8000.
 Browser data uses separate localStorage. Use dummy data only. Native Tauri SQLite bridge is retained; no Windows build was performed.
 Reports > Monthly tea sheet > Blank A3. Choose A3 landscape, scale 100%, disable browser headers/footers. 50 suppliers per full page; last three weight columns wider.
+
+Inline edit update: 0 saves an explicit zero; clear the cell and press Enter to remove the daily entry. Confirmed-month tea edits are allowed, but existing confirmed financial bill snapshots and debt carry remain unchanged. Multiple daily records require confirmation before zeroing or clearing all. Test with dummy data.

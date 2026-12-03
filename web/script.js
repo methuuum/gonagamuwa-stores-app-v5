@@ -266,6 +266,36 @@ function sheetPageTo(index){
   const pageCount=Math.max(1,Math.ceil(sortedSuppliers().length/LEAF_PAGE_SIZE));
   leafPage=Math.max(0,Math.min(pageCount-1,index));selectedDay=null;editingLeafIndex=null;renderLeafSheet();
 }
+let gridSelection=null;
+function paintGridSelection(){
+ const head=$('sheetHead'), rows=$('sheetRows');
+ for(const el of document.querySelectorAll('.grid-selected-col,.grid-selected-row,.grid-selected-cell'))el.classList.remove('grid-selected-col','grid-selected-row','grid-selected-cell');
+ if(!gridSelection||gridSelection.date.slice(0,7)!==sheetMonth)return;
+ const col=Number(gridSelection.date.slice(-2))+1;
+ head.rows[0]?.cells[col]?.classList.add('grid-selected-col');
+ for(const row of rows.rows){row.cells[col]?.classList.add('grid-selected-col');const btn=row.querySelector('.inline-kg');if(btn?.dataset.gridId===gridSelection.id){row.classList.add('grid-selected-row');row.cells[col]?.classList.add('grid-selected-cell')}}
+}
+$('sheetRows').addEventListener('click',e=>{
+ const btn=e.target.closest('.inline-kg');if(!btn)return;
+ const {gridId:id,gridDate:date,gridKg:kg}=btn.dataset;
+ gridSelection={id,date};paintGridSelection();
+ const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal';input.className='inline-kg-input';input.value=kg;input.setAttribute('aria-label','දලු කිලෝ ගණන');
+ btn.hidden=true;btn.after(input);let finished=false;
+ const cancel=()=>{if(finished)return;finished=true;input.remove();btn.hidden=false};
+ const commit=()=>{if(finished)return;const raw=input.value.trim(),n=Number(raw);
+ if(input.validity.badInput||!Number.isFinite(n)||n<0||!input.checkValidity()){alert('0 හෝ ඊට වැඩි නිවැරදි දලු ගණනක් ඇතුළත් කරන්න.');return}
+ const records=leaves.filter(l=>l.id===id&&l.date===date);
+ if(records.length>1&&raw!==''&&n>0){cancel();selectedDay={id,date};editingLeafIndex=null;renderLeafDayDetails();$('leafDayDetails').scrollIntoView({block:'nearest'});alert('මෙදින සටහන් කිහිපයක් ඇත. පහළින් වෙන වෙනම වෙනස් කරන්න.');return}
+ if(records.length>1&&!confirm('මෙදින දලු සටහන් '+records.length+'ක් ඇත. සියල්ල '+(raw===''?'මකා දමන්නද?':'0 බවට පත් කරන්නද?')))return;
+ if((raw===''&&!records.length)||(raw!==''&&records.length===1&&Number(records[0].kg)===n)){cancel();return}
+ const box=document.querySelector('.sheet-tablewrap'),x=box.scrollLeft,y=box.scrollTop;cancel();
+ if(raw===''){leaves=leaves.filter(l=>l.id!==id||l.date!==date)}
+ else if(records.length){for(const record of records)record.kg=n}
+ else leaves.push({id,date,kg:n});
+ save('tea_leaves',leaves);render();box.scrollLeft=x;box.scrollTop=y;
+ };
+ input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();commit()}else if(ev.key==='Escape'){ev.preventDefault();cancel();btn.focus()}});input.addEventListener('blur',cancel);input.focus();input.select();
+});
 function renderLeafSheet(){
   $('sheetMonth').value=sheetMonth;
   const [year,month]=sheetMonth.split('-').map(Number);
@@ -306,9 +336,9 @@ function renderLeafSheet(){
     $('sheetRows').innerHTML=shown.map(p=>{
       const cells=Array.from({length:days},(_,i)=>{
         const date=`${sheetMonth}-${String(i+1).padStart(2,'0')}`;
-        const kg=daily.get(p.id+'|'+date)||0;
+        const kg=daily.get(p.id+'|'+date);
         const isToday=todaysColumn===i+1;
-        return `<td class="${isToday?'sheet-today-column':''}">${kg ? `<button type="button" class="kg-button" data-leaf-id="${esc(p.id)}" data-leaf-date="${date}" title="මෙදින සටහන් බලන්න">${fmtKg(kg)}</button>` : '<span class="empty-cell">–</span>'}</td>`;
+        return `<td class="${isToday?'sheet-today-column':''}"><button type="button" class="kg-button inline-kg" data-grid-id="${esc(p.id)}" data-grid-date="${date}" data-grid-kg="${kg??''}" title="දලු ගණන ඇතුළත් කරන්න">${kg===undefined?'–':fmtKg(kg)}</button></td>`;
       }).join('');
       const total=monthTotal.get(p.id)||0;
       const marked=selectedLeafId===p.id;
@@ -322,7 +352,7 @@ function renderLeafSheet(){
   $('sheetPaginationTop').innerHTML=controls;
   $('sheetPaginationBottom').innerHTML=controls;
   renderLeafDayDetails();
-  scheduleTodayColumnScroll();
+  if(gridSelection && gridSelection.date.slice(0,7)===sheetMonth) paintGridSelection(); else scheduleTodayColumnScroll();
 }
 // The real date column remains in its chronological position in the 01–31 sheet.
 // Scroll only the table's horizontal viewport so today's ORIGINAL column sits
@@ -364,7 +394,7 @@ function renderLeafDayDetails(){
     (records.length?`<div class="sheet-detail-list">${records.map(l=>{
       const isEditing=editingLeafIndex===l.i;
       return `<div class="sheet-detail-record">${isEditing?
-        `<div class="sheet-detail-edit"><label for="editLeafKg${l.i}">කි.ග්‍රෑ.</label><input type="number" id="editLeafKg${l.i}" data-leaf-edit-input="${l.i}" min="0.01" step="0.01" value="${Number(l.kg)}" aria-label="දලු ප්‍රමාණය වෙනස් කරන්න"></div>`:
+        `<div class="sheet-detail-edit"><label for="editLeafKg${l.i}">කි.ග්‍රෑ.</label><input type="number" id="editLeafKg${l.i}" data-leaf-edit-input="${l.i}" min="0" step="0.01" value="${Number(l.kg)}" aria-label="දලු ප්‍රමාණය වෙනස් කරන්න"></div>`:
         `<strong>${fmtKg(Number(l.kg))} කි.ග්‍රෑ.</strong>`}
       <div class="sheet-detail-buttons">${isEditing?
         `<button type="button" data-save-leaf="${l.i}">සුරකින්න</button><button type="button" class="secondary" data-cancel-edit-leaf="${l.i}">අවලංගු කරන්න</button>`:
@@ -393,14 +423,13 @@ document.getElementById('leaves').addEventListener('click',event=>{
     const i=Number(saveBtn.dataset.saveLeaf);
     const input=$('leafDayDetails').querySelector(`[data-leaf-edit-input="${i}"]`);
     const newKg=Number(input?.value);
-    if(!input||!input.value.trim()||!Number.isFinite(newKg)||newKg<=0||!input.checkValidity()){
-      alert('නිවැරදි දලු ප්‍රමාණයක් ඇතුළත් කරන්න (කි.ග්‍රෑ. 0 ට වඩා වැඩි අගයක්).');
+    if(!input||!input.value.trim()||!Number.isFinite(newKg)||newKg<0||!input.checkValidity()){
+      alert('නිවැරදි දලු ප්‍රමාණයක් ඇතුළත් කරන්න (කි.ග්‍රෑ. 0 හෝ ඊට වැඩි අගයක්).');
       input?.focus();return;
     }
     if(!selectedDay||!leaves[i]||leaves[i].id!==selectedDay.id||leaves[i].date!==selectedDay.date){
       alert('මෙම සටහන සොයාගත නොහැක.');return;
     }
-    if(closedLeaf(leaves[i].id,leaves[i].date.slice(0,7))){alert('මෙම මාසයේ බිල තහවුරු කර ඇති නිසා දලු ගාන වෙනස් කළ නොහැක.');return}
     leaves[i].kg=newKg;
     save('tea_leaves',leaves);
     editingLeafIndex=null;
@@ -655,8 +684,7 @@ $('leafPerson').addEventListener('change',()=>{
 });
 function addLeaf(){
   let id=$('leafPerson').value,kg=+$('leafKg').value,date=$('leafDate').value;
-  if(!id||!Number.isFinite(kg)||kg<=0||!date)return alert('සියලු තොරතුරු නිවැරදිව ඇතුළත් කරන්න');
-  if(closedLeaf(id,date.slice(0,7))){alert('මෙම මාසයේ බිල දැනටමත් තහවුරු කර ඇත. දලු සටහන් වෙනස් කළ නොහැක.');return}
+  if(!id||!$('leafKg').value.trim()||!$('leafKg').checkValidity()||!Number.isFinite(kg)||kg<0||!date)return alert('සියලු තොරතුරු නිවැරදිව ඇතුළත් කරන්න');
   const newEntry={id,kg,date};
   leaves.push(newEntry);save('tea_leaves',leaves);
   lastSavedWhatsAppLeaf={id,date,kg,entry:newEntry};
@@ -1085,7 +1113,6 @@ document.querySelectorAll('[data-deduction-type]').forEach(btn=>btn.addEventList
  renderDeductionPreview();
 }));
 document.addEventListener('click',event=>{if(!event.target.closest('.deduction-search-box'))$('deductionSearchResults').hidden=true});
-function closedLeaf(id,month){return !!confirmedBill(id,month)}
 function closedCreditRecord(c){
  return settlements.some(s=>s.supplierId===c.id &&
   (c.date<s.cutoff || (c.date===s.cutoff && (!c.createdAt || !s.confirmedAt || c.createdAt<=s.confirmedAt))));
@@ -1108,7 +1135,7 @@ function confirmSelectedBill(){
  if(!p)return;
  const b=computeBill(p.id,month),err=cannotConfirm(b);
  if(err){alert(err);return}
- const message=`${p.id} — ${p.name}\nදලු මාසය: ${month}\nණය කාලය: ${b.creditStart} සිට ${b.cutoff}\nමුළු දලු මුදල: ${money(b.gross)}\nප්‍රවාහන ගාස්තු (${fmtBill(b.transportRate)} රු./kg): ${money(b.transportFee)}\nප්‍රවාහන ගාස්තුවෙන් පසු: ${money(b.afterTransport)}\nඅනෙකුත් අඩුකිරීම් හිලව්ව: ${money(b.extraAppliedTotal)}\nඅනෙකුත් ඉතිරි අඩුකිරීම්: ${money(b.extraCarryTotal)}\nහිලව් කරන ණය: ${money(b.offset)}\nගෙවිය යුතු මුදල: ${money(b.payable)}\nඉදිරියට ගෙනයන ණය: ${money(b.debtCarry)}\n\nතහවුරු කළ පසු මෙම බිල හා සටහන් අගුළු වැටේ. දිගටම යන්නද?`;
+ const message=`${p.id} — ${p.name}\nදලු මාසය: ${month}\nණය කාලය: ${b.creditStart} සිට ${b.cutoff}\nමුළු දලු මුදල: ${money(b.gross)}\nප්‍රවාහන ගාස්තු (${fmtBill(b.transportRate)} රු./kg): ${money(b.transportFee)}\nප්‍රවාහන ගාස්තුවෙන් පසු: ${money(b.afterTransport)}\nඅනෙකුත් අඩුකිරීම් හිලව්ව: ${money(b.extraAppliedTotal)}\nඅනෙකුත් ඉතිරි අඩුකිරීම්: ${money(b.extraCarryTotal)}\nහිලව් කරන ණය: ${money(b.offset)}\nගෙවිය යුතු මුදල: ${money(b.payable)}\nඉදිරියට ගෙනයන ණය: ${money(b.debtCarry)}\n\nතහවුරු කළ පසු බිල සහ ණය හිලව්ව සුරැකේ. දලු සටහන් පසුව වෙනස් කළත් සුරැකි බිල ස්වයංක්‍රීයව වෙනස් නොවේ. දිගටම යන්නද?`;
  if(!confirm(message))return;
  settlements.push({...b,supplierName:p.name,supplierPhone:p.phone||'',closed:true,confirmedAt:new Date().toISOString(),id:`${month}|${p.id}`});saveSettlements();loadBillMonthSettings();
  reportState.mode='confirmed';reportState.month=month;reportState.personId=p.id;
@@ -1124,7 +1151,7 @@ function confirmAllBills(){
  if(failures.length){alert('බිල්පත් වසා දැමීමට නොහැක: '+cannotConfirm(failures[0]));return}
  if(!eligible.length){alert('තහවුරු කිරීමට නව බිල්පත් නැහැ.');return}
  const gross=round2(eligible.reduce((s,b)=>s+b.gross,0)),transportTotal=round2(eligible.reduce((s,b)=>s+b.transportFee,0)),offset=round2(eligible.reduce((s,b)=>s+b.offset,0)),extraTotal=round2(eligible.reduce((s,b)=>s+b.extraAppliedTotal,0));
- if(!confirm(`${month} — සැපයුම්කරුවන් ${eligible.length} දෙනෙකුගේ බිල්පත් තහවුරු කරන්නද?\nදලු මුදල: ${money(gross)}\nප්‍රවාහන ගාස්තු: ${money(transportTotal)}\nඅනෙකුත් අඩුකිරීම්: ${money(extraTotal)}\nණය හිලව්ව: ${money(offset)}\n\nඅදාල දලු හා ණය සටහන් ඉන්පසු අගුළු වැටේ. පළමුව Backup එකක් ගන්න.`))return;
+ if(!confirm(`${month} — සැපයුම්කරුවන් ${eligible.length} දෙනෙකුගේ බිල්පත් තහවුරු කරන්නද?\nදලු මුදල: ${money(gross)}\nප්‍රවාහන ගාස්තු: ${money(transportTotal)}\nඅනෙකුත් අඩුකිරීම්: ${money(extraTotal)}\nණය හිලව්ව: ${money(offset)}\n\nඅදාළ ණය සටහන් අගුළු වැටේ. දලු සටහන් පසුව වෙනස් කළත් සුරැකි බිල් ස්වයංක්‍රීයව වෙනස් නොවේ. පළමුව Backup එකක් ගන්න.`))return;
  const stamp=new Date().toISOString();
  settlements.push(...eligible.map(b=>({...b,supplierName:person(b.supplierId)?.name||b.supplierId,supplierPhone:person(b.supplierId)?.phone||'',closed:true,confirmedAt:stamp,id:`${month}|${b.supplierId}`})));saveSettlements();loadBillMonthSettings();
  reportState.mode='confirmed';reportState.month=month;reportState.personId='';
@@ -1452,14 +1479,10 @@ document.querySelectorAll('[data-ledger-type]').forEach(btn=>btn.addEventListene
  renderReportPreview();
 }));
 
-// Use the same monthly weight deduction as Billing. Confirmed bills are immutable:
-// use their snapshotted weights instead of recomputing with any later settings.
+// The live tea report follows edited weights. Archived financial bills stay unchanged.
 function reportSheetWeightBreakdown(id,month,grossKg){
   const saved=confirmedBill(id,month);
-  if(saved && saved.closed){
-    return {deducted:round2(Number(saved.deductedKg)||0),net:round2(Number(saved.netKg)||0)};
-  }
-  const kg=round2(grossKg),percent=billMonthSetting(month).percent;
+  const kg=round2(grossKg),percent=Number(saved?.percent??billMonthSetting(month).percent)||0;
   const deducted=round2(kg*percent/100);
   return {deducted,net:round2(Math.max(0,kg-deducted))};
 }
@@ -1489,9 +1512,9 @@ function renderReportSheet(){
     netTotal=round2(netTotal+net);
     const cells=Array.from({length:days},(_,i)=>{
       const key=p.id+'|'+month+'-'+String(i+1).padStart(2,'0');
-      const kg=dayTotals.get(key)||0;
-      dailySums[i]=round2(dailySums[i]+kg);
-      return `<td>${kg?fmtKg(kg):'–'}</td>`;
+      const kg=dayTotals.get(key);
+      dailySums[i]=round2(dailySums[i]+(kg??0));
+      return `<td>${kg===undefined?'–':fmtKg(kg)}</td>`;
     }).join('');
     return `<tr><td class="report-col-id">${esc(p.id)}</td><td class="report-col-name">${esc(p.name)}</td>${cells}<td class="report-col-total">${fmtKg(gross)}</td><td class="report-col-deduct">${fmtKg(deducted)}</td><td class="report-col-net">${fmtKg(net)}</td></tr>`;
   }).join(''):`<tr><td colspan="${days+5}" style="text-align:center">සැපයුම්කරුවන් ලියාපදිංචි කර නැහැ.</td></tr>`;
@@ -1860,7 +1883,6 @@ document.addEventListener('click',event=>{
 
 async function del(arr,key,i,description){
  const item=arr[i];if(!item)return;
- if(key==='tea_leaves' && closedLeaf(item.id,String(item.date).slice(0,7))){alert('තහවුරු කළ බිලකට අදාළ දලු සටහන මකා දැමිය නොහැක.');return}
  if(key==='tea_credits' && closedCreditRecord(item)){alert('තහවුරු කළ බිලකට අදාළ ණය සටහන මකා දැමිය නොහැක.');return}
  if(key==='tea_people' && (settlements.some(s=>s.supplierId===item.id)||deductions.some(d=>d.id===item.id))){alert('මෙම සැපයුම්කරුට තහවුරු කළ බිල්පත් තිබෙන බැවින් මකා දැමිය නොහැක.');return}
  if(!await window.confirmV5Delete(description||'මෙම සටහන මකා දමන්නද?'))return;arr.splice(i,1);save(key,arr);window.notifyAfterSave(localDB,'සටහන මකා දමන ලදී.');render()
