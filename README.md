@@ -7,7 +7,7 @@
 
 <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=19&pause=1400&color=3B82F6&center=true&vCenter=true&width=650&lines=Modern+Tea+Collection+Management;Offline+Business+Management;Designed+for+Everyday+Operations" alt="Modern tea collection management" />
 
-![Version](https://img.shields.io/badge/Version-5.2.0-2563EB?style=for-the-badge)
+![Version](https://img.shields.io/badge/Version-5.2.1-2563EB?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?style=for-the-badge&logo=windows)
 ![Offline](https://img.shields.io/badge/Mode-Offline-1E40AF?style=for-the-badge)
 ![Language](https://img.shields.io/badge/UI-Sinhala-60A5FA?style=for-the-badge)
@@ -103,7 +103,7 @@ Installer output: `src-tauri/target/release/bundle/nsis/`.
 
 ### GitHub Actions
 
-Open **Actions → Build Tauri Windows EXE → Run workflow** to create a Windows installer artifact. Pushing a version tag such as `v5.2.0` also triggers the build and attaches the installer to a draft release. Review and publish the draft after testing.
+Open **Actions → Build Tauri Windows EXE → Run workflow** to create a Windows installer artifact. Pushing a version tag such as `v5.2.1` also triggers the build and attaches the installer to a draft release. Review and publish the draft after testing.
 
 ## Project Structure
 
@@ -128,11 +128,12 @@ The application retains the Tauri identifier `lk.gonagamuwa.stores` for v5 data-
 
 | Version | Edition |
 | :--- | :--- |
+| v5.2.1 | Print Font Update — larger, clearer A3 blank sheet text, automatic supplier name fitting and unchanged cell size / page layout |
 | v5.2.0 | Inline Sheet Edition — in-cell tea editing, row/column highlighting, zero/clear support, confirmed-month tea edits and cleaner Sinhala A3 blank sheets |
 | v5.1.0 | Blue Glass Edition — interface and reporting improvements |
 | v5.0.0 | Windows Offline Edition — Tauri and SQLite |
 
-See [Releases](https://github.com/methuuum/gonagamuwa-stores-app-v5/releases) for published builds. Windows build and upgrade verification remain required for v5.2.0.
+See [Releases](https://github.com/methuuum/gonagamuwa-stores-app-v5/releases) for published builds. Windows build and upgrade verification remain required for v5.2.1.
 
 ---
 
