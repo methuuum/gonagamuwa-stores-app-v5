@@ -275,26 +275,79 @@ function paintGridSelection(){
  head.rows[0]?.cells[col]?.classList.add('grid-selected-col');
  for(const row of rows.rows){row.cells[col]?.classList.add('grid-selected-col');const btn=row.querySelector('.inline-kg');if(btn?.dataset.gridId===gridSelection.id){row.classList.add('grid-selected-row');row.cells[col]?.classList.add('grid-selected-cell')}}
 }
-$('sheetRows').addEventListener('click',e=>{
- const btn=e.target.closest('.inline-kg');if(!btn)return;
+// Spreadsheet keyboard navigation. Only daily weight cells participate.
+const gridDirections={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
+function gridButton(id,date){
+ return Array.from($('sheetRows').querySelectorAll('.inline-kg')).find(b=>b.dataset.gridId===id&&b.dataset.gridDate===date);
+}
+function revealGridCell(cell){
+ const wrap=cell.closest('.sheet-tablewrap');
+ if(!wrap)return;
+ // Keep the cell within the visible region, including the pinned ID/name/total.
+ cell.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+ const row=cell.parentElement;
+ const r=cell.getBoundingClientRect(),w=wrap.getBoundingClientRect();
+ const left=Math.max(w.left+wrap.clientLeft,row.querySelector('.pin-name').getBoundingClientRect().right);
+ const right=Math.min(w.left+wrap.clientLeft+wrap.clientWidth,row.querySelector('.pin-total').getBoundingClientRect().left);
+ const top=Math.max(w.top+wrap.clientTop,($('sheetHead').rows[0]?.cells[cell.cellIndex]?.getBoundingClientRect().bottom??w.top));
+ const bottom=w.top+wrap.clientTop+wrap.clientHeight;
+ if(r.left<left)wrap.scrollLeft+=r.left-left;else if(r.right>right)wrap.scrollLeft+=r.right-right;
+ if(r.top<top)wrap.scrollTop+=r.top-top;else if(r.bottom>bottom)wrap.scrollTop+=r.bottom-bottom;
+}
+function moveGrid(id,date,dr,dc){
+ const suppliers=sortedSuppliers(),row=suppliers.findIndex(p=>p.id===id);
+ if(row<0)return;
+ const [year,month]=sheetMonth.split('-').map(Number),days=new Date(year,month,0).getDate();
+ const nextRow=Math.max(0,Math.min(suppliers.length-1,row+dr));
+ const day=Math.max(1,Math.min(days,Number(date.slice(-2))+dc));
+ const nextId=suppliers[nextRow].id,nextDate=`${sheetMonth}-${String(day).padStart(2,'0')}`;
+ gridSelection={id:nextId,date:nextDate};
+ const page=Math.floor(nextRow/LEAF_PAGE_SIZE);
+ if(page!==leafPage){leafPage=page;selectedDay=null;editingLeafIndex=null;renderLeafSheet()}
+ const btn=gridButton(nextId,nextDate);
+ if(btn)openGridEditor(btn);
+}
+function openGridEditor(btn){
+ if(!btn||!btn.isConnected||btn.hidden)return;
  const {gridId:id,gridDate:date,gridKg:kg}=btn.dataset;
  gridSelection={id,date};paintGridSelection();
  const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal';input.className='inline-kg-input';input.value=kg;input.setAttribute('aria-label','දලු කිලෝ ගණන');
- btn.hidden=true;btn.after(input);let finished=false;
+ btn.hidden=true;btn.after(input);let finished=false,changed=false;
+ input.addEventListener('input',()=>{changed=true});
  const cancel=()=>{if(finished)return;finished=true;input.remove();btn.hidden=false};
- const commit=()=>{if(finished)return;const raw=input.value.trim(),n=Number(raw);
- if(input.validity.badInput||!Number.isFinite(n)||n<0||!input.checkValidity()){alert('0 හෝ ඊට වැඩි නිවැරදි දලු ගණනක් ඇතුළත් කරන්න.');return}
+ const commit=()=>{if(finished)return false;const raw=input.value.trim(),n=Number(raw);
+ if(input.validity.badInput||!Number.isFinite(n)||n<0||!input.checkValidity()){alert('0 හෝ ඊට වැඩි නිවැරදි දලු ගණනක් ඇතුළත් කරන්න.');return false}
+ // Moving through untouched cells must not rewrite or prompt for aggregate records.
+ if(!changed&&raw===kg){cancel();return true}
  const records=leaves.filter(l=>l.id===id&&l.date===date);
- if(records.length>1&&raw!==''&&n>0){cancel();selectedDay={id,date};editingLeafIndex=null;renderLeafDayDetails();$('leafDayDetails').scrollIntoView({block:'nearest'});alert('මෙදින සටහන් කිහිපයක් ඇත. පහළින් වෙන වෙනම වෙනස් කරන්න.');return}
- if(records.length>1&&!confirm('මෙදින දලු සටහන් '+records.length+'ක් ඇත. සියල්ල '+(raw===''?'මකා දමන්නද?':'0 බවට පත් කරන්නද?')))return;
- if((raw===''&&!records.length)||(raw!==''&&records.length===1&&Number(records[0].kg)===n)){cancel();return}
+ if(records.length>1&&raw!==''&&n>0){cancel();selectedDay={id,date};editingLeafIndex=null;renderLeafDayDetails();$('leafDayDetails').scrollIntoView({block:'nearest'});alert('මෙදින සටහන් කිහිපයක් ඇත. පහළින් වෙන වෙනම වෙනස් කරන්න.');return false}
+ if(records.length>1&&!confirm('මෙදින දලු සටහන් '+records.length+'ක් ඇත. සියල්ල '+(raw===''?'මකා දමන්නද?':'0 බවට පත් කරන්නද?'))){input.focus({preventScroll:true});return false}
+ if((raw===''&&!records.length)||(raw!==''&&records.length===1&&Number(records[0].kg)===n)){cancel();return true}
  const box=document.querySelector('.sheet-tablewrap'),x=box.scrollLeft,y=box.scrollTop;cancel();
  if(raw===''){leaves=leaves.filter(l=>l.id!==id||l.date!==date)}
  else if(records.length){for(const record of records)record.kg=n}
  else leaves.push({id,date,kg:n});
- save('tea_leaves',leaves);render();box.scrollLeft=x;box.scrollTop=y;
+ save('tea_leaves',leaves);render();box.scrollLeft=x;box.scrollTop=y;return true;
  };
- input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();commit()}else if(ev.key==='Escape'){ev.preventDefault();cancel();btn.focus()}});input.addEventListener('blur',cancel);input.focus();input.select();
+ input.addEventListener('keydown',ev=>{
+   if(ev.isComposing)return;
+   if(ev.key==='Escape'){ev.preventDefault();cancel();btn.focus({preventScroll:true});return}
+   const delta=gridDirections[ev.key]||(ev.key==='Enter'?[ev.shiftKey?-1:1,0]:null);
+   if(!delta||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+   ev.preventDefault(); // Prevent the number input's native arrow increment/decrement.
+   if(commit())moveGrid(id,date,...delta);
+ });
+ input.addEventListener('blur',cancel);input.focus({preventScroll:true});input.select();revealGridCell(btn.parentElement);
+}
+$('sheetRows').addEventListener('click',e=>{
+ if(e.target.closest('.inline-kg-input'))return;
+ const btn=e.target.closest('.inline-kg')||e.target.closest('td')?.querySelector('.inline-kg');
+ if(btn)openGridEditor(btn);
+});
+$('sheetRows').addEventListener('keydown',e=>{
+ const btn=e.target.closest('.inline-kg');if(!btn||e.ctrlKey||e.altKey||e.metaKey)return;
+ const delta=gridDirections[e.key];if(!delta)return;
+ e.preventDefault();moveGrid(btn.dataset.gridId,btn.dataset.gridDate,...delta);
 });
 function renderLeafSheet(){
   $('sheetMonth').value=sheetMonth;

@@ -6,3 +6,5 @@ Reports > Monthly tea sheet > Blank A3. Choose A3 landscape, scale 100%, disable
 Inline edit update: 0 saves an explicit zero; clear the cell and press Enter to remove the daily entry. Confirmed-month tea edits are allowed, but existing confirmed financial bill snapshots and debt carry remain unchanged. Multiple daily records require confirmation before zeroing or clearing all. Test with dummy data.
 
 Version 5.2.1: larger A3 blank sheet fonts; verify long supplier names and printed readability with dummy records.
+
+Keyboard navigation preview: click a weight cell, type a value, then use Enter (down), Shift+Enter (up), or arrow keys to save and move. Escape cancels. Arrow navigation crosses supplier pages, not month boundaries. Test only on dummy data.

@@ -1746,3 +1746,6 @@ body:not(.locked){background:radial-gradient(ellipse at 12% 0%,#b9d5ff66,transpa
 
 /* Inline daily sheet editor */
 .sheet-table .inline-kg{width:100%;min-width:0;min-height:26px;padding:3px 0;display:block}.sheet-table .inline-kg[hidden]{display:none!important}.sheet-table .inline-kg-input{width:100%;min-width:0;padding:3px 1px!important;text-align:center;font-size:13px;border:1px solid #60a5fa!important;border-radius:4px;appearance:textfield}.inline-kg-input::-webkit-inner-spin-button,.inline-kg-input::-webkit-outer-spin-button{appearance:none}.sheet-table .grid-selected-col,.sheet-table .grid-selected-row td{background:#dbeafe!important;color:#153b75!important}.sheet-table .grid-selected-cell{box-shadow:inset 0 0 0 2px #2563eb!important;background:#bfdbfe!important}html[data-theme="dark"] .sheet-table .grid-selected-col,html[data-theme="dark"] .sheet-table .grid-selected-row td{background:#203d68!important;color:#eaf2ff!important}html[data-theme="dark"] .sheet-table .grid-selected-cell{background:#315b95!important;box-shadow:inset 0 0 0 2px #93c5fd!important}
+
+/* Keep the inline editor inside the existing daily cell without resizing the grid. */
+.sheet-table .inline-kg-input{display:block;box-sizing:border-box;width:100%;max-width:48px;min-width:0;height:26px;min-height:26px;margin:0 auto;line-height:1.1;padding:2px 1px!important}
