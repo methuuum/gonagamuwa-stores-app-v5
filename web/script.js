@@ -266,6 +266,22 @@ function sheetPageTo(index){
   const pageCount=Math.max(1,Math.ceil(sortedSuppliers().length/LEAF_PAGE_SIZE));
   leafPage=Math.max(0,Math.min(pageCount-1,index));selectedDay=null;editingLeafIndex=null;renderLeafSheet();
 }
+function leafType(l){return l.superLeaf===true?'super':'normal'}
+function addLeafPart(map,key,l){
+ const part=map.get(key)||{super:null,normal:null},type=leafType(l);
+ part[type]=(part[type]??0)+Number(l.kg);map.set(key,part);
+}
+function leafPartText(part,display=false){
+ if(!part)return display?'–':'';
+ const f=n=>n===null?(display?'–':''):display?fmtKg(n):String(round2(n));
+ return part.super!==null?f(part.super)+' / '+f(part.normal):f(part.normal);
+}
+function parseLeafCell(raw){
+ const parts=raw.split('/').map(x=>x.trim());
+ if(parts.length>2||parts.some(x=>x!==''&&(!/^\d+(?:\.\d{1,2})?$|^\.\d{1,2}$/.test(x)||!Number.isFinite(Number(x)))))return null;
+ const n=x=>x===''?null:Number(x);
+ return parts.length===2?{super:n(parts[0]),normal:n(parts[1])}:{super:null,normal:n(parts[0])};
+}
 let gridSelection=null;
 function paintGridSelection(){
  const head=$('sheetHead'), rows=$('sheetRows');
@@ -311,28 +327,35 @@ function openGridEditor(btn){
  if(!btn||!btn.isConnected||btn.hidden)return;
  const {gridId:id,gridDate:date,gridKg:kg}=btn.dataset;
  gridSelection={id,date};paintGridSelection();
- const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal';input.className='inline-kg-input';input.value=kg;input.setAttribute('aria-label','දලු කිලෝ ගණන');
+ const input=document.createElement('input');input.type='text';input.inputMode='text';input.className='inline-kg-input';input.value=kg;input.title='හොඳ / සාමාන්‍ය (උදා: 20 / 30)';input.setAttribute('aria-label','දලු කිලෝ ගණන — හොඳ / සාමාන්‍ය');
  btn.hidden=true;btn.after(input);let finished=false,changed=false;
  input.addEventListener('input',()=>{changed=true});
  const cancel=()=>{if(finished)return;finished=true;input.remove();btn.hidden=false};
- const commit=()=>{if(finished)return false;const raw=input.value.trim(),n=Number(raw);
- if(input.validity.badInput||!Number.isFinite(n)||n<0||!input.checkValidity()){alert('0 හෝ ඊට වැඩි නිවැරදි දලු ගණනක් ඇතුළත් කරන්න.');return false}
- // Moving through untouched cells must not rewrite or prompt for aggregate records.
+ const commit=()=>{if(finished)return false;const raw=input.value.trim();
  if(!changed&&raw===kg){cancel();return true}
- const records=leaves.filter(l=>l.id===id&&l.date===date);
- if(records.length>1&&raw!==''&&n>0){cancel();selectedDay={id,date};editingLeafIndex=null;renderLeafDayDetails();$('leafDayDetails').scrollIntoView({block:'nearest'});alert('මෙදින සටහන් කිහිපයක් ඇත. පහළින් වෙන වෙනම වෙනස් කරන්න.');return false}
- if(records.length>1&&!confirm('මෙදින දලු සටහන් '+records.length+'ක් ඇත. සියල්ල '+(raw===''?'මකා දමන්නද?':'0 බවට පත් කරන්නද?'))){input.focus({preventScroll:true});return false}
- if((raw===''&&!records.length)||(raw!==''&&records.length===1&&Number(records[0].kg)===n)){cancel();return true}
+ const desired=parseLeafCell(raw);if(!desired){alert('0 හෝ ඊට වැඩි දලු ගණනක් හෝ හොඳ / සාමාන්‍ය ලෙස ගණන් දෙකක් ඇතුළත් කරන්න.');return false}
+ const changes=[];
+ for(const type of ['super','normal']){
+  const records=leaves.filter(l=>l.id===id&&l.date===date&&leafType(l)===type);
+  const old=records.length?round2(records.reduce((a,l)=>a+Number(l.kg),0)):null,n=desired[type];
+  if(old===n)continue;
+  if(records.length>1&&n!==null&&n>0){cancel();selectedDay={id,date};editingLeafIndex=null;renderLeafDayDetails();$('leafDayDetails').scrollIntoView({block:'nearest'});alert('මෙම දලු වර්ගයට සටහන් කිහිපයක් ඇත. පහළින් වෙන වෙනම වෙනස් කරන්න.');return false}
+  if(records.length>1&&!confirm('මෙම වර්ගයේ දලු සටහන් '+records.length+'ක් ඇත. සියල්ල '+(n===null?'මකා දමන්නද?':'0 බවට පත් කරන්නද?'))){input.focus({preventScroll:true});return false}
+  changes.push({type,records,n});
+ }
+ if(!changes.length){cancel();return true}
  const box=document.querySelector('.sheet-tablewrap'),x=box.scrollLeft,y=box.scrollTop;cancel();
- if(raw===''){leaves=leaves.filter(l=>l.id!==id||l.date!==date)}
- else if(records.length){for(const record of records)record.kg=n}
- else leaves.push({id,date,kg:n});
+ for(const {type,records,n} of changes){
+  if(n===null){leaves=leaves.filter(l=>!records.includes(l))}
+  else if(records.length){for(const record of records)record.kg=n}
+  else leaves.push({id,date,kg:n,...(type==='super'?{superLeaf:true}:{})});
+ }
  save('tea_leaves',leaves);render();box.scrollLeft=x;box.scrollTop=y;return true;
  };
  input.addEventListener('keydown',ev=>{
    if(ev.isComposing)return;
    if(ev.key==='Escape'){ev.preventDefault();cancel();btn.focus({preventScroll:true});return}
-   const delta=gridDirections[ev.key]||(ev.key==='Enter'?[ev.shiftKey?-1:1,0]:null);
+   const delta=gridDirections[ev.key]||(ev.key==='Enter'?(ev.shiftKey?[1,0]:[0,1]):null);
    if(!delta||ev.ctrlKey||ev.altKey||ev.metaKey)return;
    ev.preventDefault(); // Prevent the number input's native arrow increment/decrement.
    if(commit())moveGrid(id,date,...delta);
@@ -373,7 +396,7 @@ function renderLeafSheet(){
     if(!l.date||!l.id||l.date.slice(0,7)!==sheetMonth)continue;
     const n=Number(l.kg);if(!Number.isFinite(n))continue;
     let key=l.id+'|'+l.date;
-    daily.set(key,(daily.get(key)||0)+n);
+    addLeafPart(daily,key,l);
     monthTotal.set(l.id,(monthTotal.get(l.id)||0)+n);
     grandTotal+=n;
   }
@@ -389,9 +412,9 @@ function renderLeafSheet(){
     $('sheetRows').innerHTML=shown.map(p=>{
       const cells=Array.from({length:days},(_,i)=>{
         const date=`${sheetMonth}-${String(i+1).padStart(2,'0')}`;
-        const kg=daily.get(p.id+'|'+date);
+        const part=daily.get(p.id+'|'+date),kg=leafPartText(part);
         const isToday=todaysColumn===i+1;
-        return `<td class="${isToday?'sheet-today-column':''}"><button type="button" class="kg-button inline-kg" data-grid-id="${esc(p.id)}" data-grid-date="${date}" data-grid-kg="${kg??''}" title="දලු ගණන ඇතුළත් කරන්න">${kg===undefined?'–':fmtKg(kg)}</button></td>`;
+        return `<td class="${isToday?'sheet-today-column':''}"><button type="button" class="kg-button inline-kg ${part?.super!==null&&part?.super!==undefined?'super-cell':''}" data-grid-id="${esc(p.id)}" data-grid-date="${date}" data-grid-kg="${esc(kg)}" title="හොඳ / සාමාන්‍ය දලු">${esc(leafPartText(part,true))}</button></td>`;
       }).join('');
       const total=monthTotal.get(p.id)||0;
       const marked=selectedLeafId===p.id;
@@ -446,7 +469,7 @@ function renderLeafDayDetails(){
   box.innerHTML=`<div class="sheet-detail-header"><h4>${esc(name)} (${esc(id)}) — ${esc(date)}</h4><button type="button" class="secondary" id="closeLeafDetail">වසන්න ✕</button></div>`+
     (records.length?`<div class="sheet-detail-list">${records.map(l=>{
       const isEditing=editingLeafIndex===l.i;
-      return `<div class="sheet-detail-record">${isEditing?
+      return `<div class="sheet-detail-record"><span class="leaf-kind-label">${l.superLeaf===true?'හොඳ දලු':'සාමාන්‍ය දලු'}</span>${isEditing?
         `<div class="sheet-detail-edit"><label for="editLeafKg${l.i}">කි.ග්‍රෑ.</label><input type="number" id="editLeafKg${l.i}" data-leaf-edit-input="${l.i}" min="0" step="0.01" value="${Number(l.kg)}" aria-label="දලු ප්‍රමාණය වෙනස් කරන්න"></div>`:
         `<strong>${fmtKg(Number(l.kg))} කි.ග්‍රෑ.</strong>`}
       <div class="sheet-detail-buttons">${isEditing?
@@ -738,10 +761,10 @@ $('leafPerson').addEventListener('change',()=>{
 function addLeaf(){
   let id=$('leafPerson').value,kg=+$('leafKg').value,date=$('leafDate').value;
   if(!id||!$('leafKg').value.trim()||!$('leafKg').checkValidity()||!Number.isFinite(kg)||kg<0||!date)return alert('සියලු තොරතුරු නිවැරදිව ඇතුළත් කරන්න');
-  const newEntry={id,kg,date};
+  const newEntry={id,kg,date,...($('leafSuper').checked?{superLeaf:true}:{})};
   leaves.push(newEntry);save('tea_leaves',leaves);
   lastSavedWhatsAppLeaf={id,date,kg,entry:newEntry};
-  $('leafKg').value='';
+  $('leafKg').value='';$('leafSuper').checked=false;
   // A completed entry clears the search but retains the selected supplier.
   $('leafPersonSearch').value='';
   // Navigate to the supplier's page/month; selection already marks their full row.
@@ -865,17 +888,25 @@ function deductionSnapshotExtras(s){
  const blank=deductionBlank();
  return {extraOpeningByType:deduceMoneyMap(s.extraOpeningByType),extraAddedByType:deduceMoneyMap(s.extraAddedByType),extraDueByType:deduceMoneyMap(s.extraDueByType),extraAppliedByType:deduceMoneyMap(s.extraAppliedByType),extraCarryByType:deduceMoneyMap(s.extraCarryByType),extraAppliedTotal:round2(Number(s.extraAppliedTotal)||0),extraCarryTotal:round2(Number(s.extraCarryTotal)||0),extraDueTotal:round2(Number(s.extraDueTotal)||0)};
 }
+function teaValueForMonth(id,month,cfg){
+ const records=leaves.filter(l=>l.id===id&&String(l.date).slice(0,7)===month);
+ const kg=round2(records.reduce((s,l)=>s+Number(l.kg||0),0));
+ const superKg=round2(records.filter(l=>l.superLeaf===true).reduce((s,l)=>s+Number(l.kg||0),0));
+ const normalKg=round2(kg-superKg),percent=Number(cfg.percent),rate=Number(cfg.rate),superRate=Number(cfg.superRate),transportRate=Number(cfg.transportRate);
+ const valid=cfg.valid!==false&&cfg.rate!=null&&Number.isFinite(rate)&&rate>0&&Number.isFinite(percent)&&percent>=0&&percent<=100&&Number.isFinite(transportRate)&&transportRate>=0&&transportRate<=1e7&&(superKg<=0||(cfg.superRate!=null&&Number.isFinite(superRate)&&superRate>0&&superRate<=1e7));
+ const deducted=round2(kg*(Number.isFinite(percent)?percent:0)/100),netKg=round2(Math.max(0,kg-deducted));
+ // Allocate the existing combined rounded deduction between the grades.
+ const superDeducted=round2(Math.min(superKg,deducted,Math.max(deducted-normalKg,round2(superKg*(Number.isFinite(percent)?percent:0)/100))));
+ const superNetKg=round2(superKg-superDeducted),normalNetKg=round2(netKg-superNetKg);
+ const gross=valid?round2(normalNetKg*rate+superNetKg*superRate):null;
+ return {kg,superKg,normalKg,superNetKg,normalNetKg,superRate:cfg.superRate??null,rate,percent,transportRate,valid,deducted,netKg,gross};
+}
 function computeBill(id,month,overrides=null){
  const snapshot=confirmedBill(id,month);
  if(snapshot)return {...snapshot,...deductionSnapshotExtras(snapshot),transportRate:Number(snapshot.transportRate||0),transportFee:Number(snapshot.transportFee||0),
   afterTransport:snapshot.afterTransport??snapshot.gross,closed:true,valid:true};
  const cfg=overrides||billMonthSetting(month);
- const rate=Number(cfg.rate),percent=Number(cfg.percent),transportRate=Number(cfg.transportRate);
- const valid=cfg.valid!==false&&cfg.rate!==null&&Number.isFinite(rate)&&rate>0&&Number.isFinite(percent)&&percent>=0&&percent<=100&&Number.isFinite(transportRate)&&transportRate>=0&&transportRate<=1e7;
- const kg=round2(leaves.filter(l=>l.id===id&&String(l.date).slice(0,7)===month).reduce((s,l)=>s+Number(l.kg||0),0));
- const deducted=round2(kg*(Number.isFinite(percent)?percent:0)/100);
- const netKg=round2(Math.max(0,kg-deducted));
- const gross=valid?round2(netKg*rate):null;
+ const {kg,superKg,normalKg,superNetKg,normalNetKg,superRate,rate,percent,transportRate,valid,deducted,netKg,gross}=teaValueForMonth(id,month,cfg);
  const transportFee=valid?round2(netKg*transportRate):null;
  const afterTransport=valid?round2(Math.max(0,gross-transportFee)):null;
  const period=getCreditWindow(id,month);
@@ -917,8 +948,8 @@ function computeBill(id,month,overrides=null){
  const payable=afterTransport===null?null:round2(Math.max(0,extraRemaining-offset));
  const debtCarry=afterTransport===null?null:round2(Math.max(0,debtBeforeOffset-offset));
  return {supplierId:id,month,creditStart:period.start,cutoff:period.cutoff,creditStartAfter:period.prev?.confirmedAt||null,
- rate:valid?rate:null,percent,transportRate:valid?transportRate:null,transportFee,afterTransport,
- givenKg:kg,deductedKg:deducted,netKg,gross,openingDebt:opening,newDebt,adjusted,repaid,
+ rate:valid?rate:(superKg>0&&cfg.rate!=null&&Number.isFinite(rate)&&rate>0?rate:null),percent,transportRate:valid?transportRate:null,transportFee,afterTransport,
+ givenKg:kg,superKg,normalKg,superNetKg,normalNetKg,superRate,deductedKg:deducted,netKg,gross,openingDebt:opening,newDebt,adjusted,repaid,
  debtBeforeOffset,offset,payable,debtCarry,overpaid,
  extraOpeningByType,extraAddedByType,extraDueByType,extraAppliedByType,extraCarryByType,
  extraDueTotal,extraAppliedTotal,extraCarryTotal,fertilizerInstallments,welfareMemberAtBill:isWelfareMember,closed:false,valid};
@@ -1174,7 +1205,8 @@ function closedCreditDate(id,date){return closedCreditRecord({id,date})}
 function saveSettlements(){save('tea_confirmed_settlements',settlements)}
 function cannotConfirm(bill){
  if(bill.closed)return 'මෙම සැපයුම්කරුගේ බිල දැනටමත් තහවුරු කර ඇත.';
- if(!bill.valid)return 'පළමුව නිවැරදි කිලෝ මිල, අඩු කරන % සහ ප්‍රවාහන ගාස්තුව සුරකින්න.';
+ if(!bill.valid&&bill.superKg>0&&!(Number(bill.superRate)>0))return 'හොඳ දලු කිලෝවක මිල සකසන්න.';
+ if(!bill.valid)return 'පළමුව නිවැරදි කිලෝ මිල, බර අඩු කිරීමේ දශම අගය සහ ප්‍රවාහන ගාස්තුව සුරකින්න.';
  if(bill.gross!==null && bill.transportFee>bill.gross)return 'ප්‍රවාහන ගාස්තුව දලු මුදලට වඩා වැඩියි. ගණන් පරීක්ෂා කරන්න.';
  if(!validISODate(bill.cutoff))return 'අද දිනය නිවැරදි නැහැ.';
  const [by,bm]=bill.month.split('-').map(Number);if(bill.cutoff<bill.month+'-'+new Date(by,bm,0).getDate())return 'දලු මාසය අවසන් වීමට පෙර බිල තහවුරු කළ නොහැක.';
@@ -1184,6 +1216,7 @@ function cannotConfirm(bill){
  return '';
 }
 function confirmSelectedBill(){
+ if($('billConfigNotice').classList.contains('billing-error')){alert('මාසික සැකසුම් නිවැරදි කරන්න.');return}
  const p=person($('settlePerson').value),month=$('settleMonth').value;
  if(!p)return;
  const b=computeBill(p.id,month),err=cannotConfirm(b);
@@ -1196,6 +1229,7 @@ function confirmSelectedBill(){
  alert('✓ බිල තහවුරු කළා. දැන් වාර්තා → තහවුරු කළ බිල්පත් යටතේ පෙන්වනවා.');
 }
 function confirmAllBills(){
+ if($('billConfigNotice').classList.contains('billing-error')){alert('මාසික සැකසුම් නිවැරදි කරන්න.');return}
  const month=$('settleMonth').value,cfg=billMonthSetting(month);
  if(cfg.rate===null){alert('පළමුව මාසික කිලෝ මිල සකසන්න.');return}
  const all=sortedSuppliers().filter(p=>!confirmedBill(p.id,month)).map(p=>computeBill(p.id,month));
@@ -1301,6 +1335,13 @@ function addCredit(){
   render();
 }
 function balance(id,month){return debtAtDate(id,month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0'))}
+// The UI accepts a decimal multiplier (0.056 = 5.6%). Keep the existing
+// percentage field in settings and confirmed snapshots for backup compatibility.
+function deductionFactorToPercent(factor){return Number((factor*100).toPrecision(15))}
+function deductionPercentToFactor(percent){return Number((percent/100).toPrecision(15))}
+function showDeductionFactorHelp(factor,valid=true){
+ $('deductFactorHelp').textContent=valid?`${factor} = ${deductionFactorToPercent(factor)}% · උදා: 0.056 = 5.6%`:'0 සිට 1 දක්වා දශම අගයක් ඇතුළත් කරන්න.';
+}
 // Bill preview: selected supplier + month price and percentage, no settlement is posted.
 function billMonthSetting(month){
  const s=billingSettings[month]||{};
@@ -1310,27 +1351,31 @@ function billMonthSetting(month){
  const oldValue=Object.prototype.hasOwnProperty.call(s,'transportRate') ? Number(s.transportRate) : (isExisting?0:3.5);
  const transportRate=Number.isFinite(oldValue)&&oldValue>=0&&oldValue<=1e7?oldValue:0;
  return {rate:Number.isFinite(Number(s.rate)) && Number(s.rate)>0 ? Number(s.rate):null,
+ superRate:Number.isFinite(Number(s.superRate))&&Number(s.superRate)>0&&Number(s.superRate)<=1e7?Number(s.superRate):null,
  percent:Number.isFinite(Number(s.percent))&&Number(s.percent)>=0&&Number(s.percent)<=100?Number(s.percent):0,
  transportRate};
 }
 function monthLocked(month){return settlements.some(s=>s.month===month)}
 function loadBillMonthSettings(){
  const month=$('settleMonth').value,setting=billMonthSetting(month),locked=monthLocked(month);
- $('rate').value=setting.rate??'';$('deductPercent').value=setting.percent;$('transportRate').value=setting.transportRate;
- ['rate','deductPercent','transportRate'].forEach(id=>$(id).disabled=locked);
- $('billConfigNotice').textContent=locked?'🔒 මෙම මාසයේ බිල්පත් තහවුරු කර ඇති නිසා පොදු සැකසුම් අගුළු වැටී ඇත.':'මාසික මිල, %, ප්‍රවාහන ගාස්තුව ස්වයංක්‍රීයව සුරැකේ. ණය අද දිනය දක්වා Auto ගණනය වේ.';
+ $('rate').value=setting.rate??'';$('superRate').value=setting.superRate??'';$('deductPercent').value=deductionPercentToFactor(setting.percent);showDeductionFactorHelp(deductionPercentToFactor(setting.percent));$('transportRate').value=setting.transportRate;
+ ['rate','deductPercent','transportRate'].forEach(id=>$(id).disabled=locked);$('superRate').disabled=locked&&setting.superRate!==null;
+ $('billConfigNotice').textContent=locked?(setting.superRate===null?'🔒 පොදු සැකසුම් අගුළු වැටී ඇත. තහවුරු නොකළ බිල් සඳහා හොඳ දලු මිල එක් වරක් සකසන්න පුළුවන්.':'🔒 මෙම මාසයේ බිල්පත් තහවුරු කර ඇති නිසා පොදු සැකසුම් අගුළු වැටී ඇත.'):'මාසික මිල දෙක, බර අඩු කිරීමේ දශම අගය, ප්‍රවාහන ගාස්තුව ස්වයංක්‍රීයව සුරැකේ. ණය අද දිනය දක්වා Auto ගණනය වේ.';
  $('billConfigNotice').classList.remove('billing-error');
 }
 function updateBillMonthlySetting(){
  const month=$('settleMonth').value;
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return;
- if(monthLocked(month)){loadBillMonthSettings();alert('මෙම මාසයේ බිල්පත් තහවුරු කර ඇති බැවින් සැකසුම් වෙනස් කළ නොහැක.');return}
+ if(monthLocked(month)&&billMonthSetting(month).superRate!==null){loadBillMonthSettings();alert('මෙම මාසයේ බිල්පත් තහවුරු කර ඇති බැවින් සැකසුම් වෙනස් කළ නොහැක.');return}
+ const superStr=$('superRate').value.trim(),superRate=superStr===''?null:Number(superStr);
  const rateStr=$('rate').value.trim(),pctStr=$('deductPercent').value.trim(),transStr=$('transportRate').value.trim();
- const rate=rateStr===''?null:Number(rateStr),percent=pctStr===''?0:Number(pctStr),transportRate=transStr===''?NaN:Number(transStr);
- const valid=(rate===null||(Number.isFinite(rate)&&rate>0&&rate<=1e7)) &&Number.isFinite(percent)&&percent>=0&&percent<=100 &&Number.isFinite(transportRate)&&transportRate>=0&&transportRate<=1e7;
- if(!valid){$('billConfigNotice').textContent='මිල, අඩු කරන % හෝ ප්‍රවාහන ගාස්තුව වලංගු නැහැ.';$('billConfigNotice').classList.add('billing-error');renderBillPreview({rate,percent,transportRate,valid:false});return}
- billingSettings[month]={rate,percent,transportRate};save('tea_billing_settings',billingSettings);
- $('billConfigNotice').textContent='✓ '+month+' මාසයේ මිල, %, ප්‍රවාහන ගාස්තුව සුරැකුණා.';
+ const rate=rateStr===''?null:Number(rateStr),factor=pctStr===''?0:Number(pctStr),percent=deductionFactorToPercent(factor),transportRate=transStr===''?NaN:Number(transStr);
+ const factorValid=!$('deductPercent').validity.badInput&&Number.isFinite(factor)&&factor>=0&&factor<=1;
+ showDeductionFactorHelp(factor,factorValid);
+ const valid=factorValid&&(superRate===null||(Number.isFinite(superRate)&&superRate>0&&superRate<=1e7))&&(rate===null||(Number.isFinite(rate)&&rate>0&&rate<=1e7)) &&Number.isFinite(percent)&&percent>=0&&percent<=100 &&Number.isFinite(transportRate)&&transportRate>=0&&transportRate<=1e7;
+ if(!valid){$('billConfigNotice').textContent='මිල, බර අඩු කිරීමේ දශම අගය (0–1) හෝ ප්‍රවාහන ගාස්තුව වලංගු නැහැ.';$('billConfigNotice').classList.add('billing-error');renderBillPreview({rate,superRate,percent,transportRate,valid:false});return}
+ billingSettings[month]={rate,superRate,percent,transportRate};save('tea_billing_settings',billingSettings);
+ $('billConfigNotice').textContent='✓ '+month+' මාසයේ මිල, බර අඩු කිරීමේ දශම අගය, ප්‍රවාහන ගාස්තුව සුරැකුණා.';
  $('billConfigNotice').classList.remove('billing-error');renderBillPreview();renderCreditPreview();renderReportPreview();updateDashboardGross();
 }
 function renderBillSearchResults(){
@@ -1358,7 +1403,7 @@ function renderBillPreview(overrides=null){
  const id=$('settlePerson').value,p=person(id),month=$('settleMonth').value;
  $('billPreview').hidden=!p;$('billPreviewEmpty').hidden=!!p;$('billChosenPerson').hidden=!p;
  const available=!!billingSettings[month] || !!billMonthSetting(month).rate;
- $('confirmAllBillsBtn').disabled=!billMonthSetting(month).rate;
+ $('confirmAllBillsBtn').disabled=!billMonthSetting(month).rate||$('billConfigNotice').classList.contains('billing-error');
  if(!p)return;
  const b=computeBill(id,month,overrides);
  $('billPreview').querySelector('.billing-draft-badge').textContent=b.closed?'✓ තහවුරු කළ බිල / CONFIRMED':'පෙරදසුන / DRAFT';
@@ -1383,10 +1428,12 @@ function renderBillPreview(overrides=null){
  $('billCloseStatus').textContent=b.closed?'✓ තහවුරු කළා':'පෙරදසුන / තහවුරු නැහැ';
  $('billPreviewRows').innerHTML=[
   billPreviewRow('මාසයේ දලු බර','මාසයේ 01–අවසන් දිනය',k(b.givenKg)),
-  billPreviewRow('අඩු කළ බර',fmtBill(b.percent)+'%',k(b.deductedKg)),
+  ...(b.superKg>0?[billPreviewRow('සාමාන්‍ය / Super Leaf බර','වර්ග දෙකේ සැපයූ බර',k(b.normalKg)+' / '+k(b.superKg))]:[]),
+  billPreviewRow('අඩු කළ බර','× '+deductionPercentToFactor(b.percent)+' ('+b.percent+'%)',k(b.deductedKg)),
   billPreviewRow('ශුද්ධ දලු බර','සම්පූර්ණ බර − අඩු කළ බර',k(b.netKg),'bill-accent'),
   billPreviewRow('කිලෝවක මිල','මාසයට පොදු',m(b.rate)),
-  billPreviewRow('මුළු දලු මුදල','ශුද්ධ බර × කිලෝ මිල',m(b.gross),'bill-accent'),
+  ...(b.superKg>0?[billPreviewRow('Super Leaf කිලෝවක මිල','මාසයට පොදු',m(b.superRate??null))]:[]),
+  billPreviewRow('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',m(b.gross),'bill-accent'),
   billPreviewRow('ප්‍රවාහන ගාස්තු',fmtBill(b.transportRate)+' රු./kg × '+fmtBill(b.netKg)+' kg','− '+m(b.transportFee)),
   billPreviewRow('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තු',m(b.afterTransport),'bill-accent'),
   ...DEDUCTION_KEYS.filter(type=>!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>type==='welfare'
@@ -1401,8 +1448,8 @@ function renderBillPreview(overrides=null){
   billPreviewRow('දලු මුදලෙන් හිලව් කළ ණය',b.closed?'තහවුරු කළා':'තහවුරු කළ පසු පියවේ','− '+m(b.offset),'bill-accent')
  ].join('');
  $('billPayable').textContent=m(b.payable);$('billCarry').textContent=m(b.debtCarry);
- $('confirmBillBtn').disabled=!!cannotConfirm(b);
- $('settlementActionNote').textContent=!b.closed&&!b.valid?'⚠️ මෙම මාසයේ කිලෝවක මිල/ප්‍රවාහන ගාස්තුව පරීක්ෂා කරන්න. මිල නැති නම් මුදල් ගණනය නොවේ.':b.closed?'🔒 '+month+' බිල '+b.confirmedAt?.slice(0,10)+' දින තහවුරු කර ඇත.':(b.overpaid>0?'සැලකිල්ල: ණය ආපසු ගෙවීම් ණයට වඩා වැඩියි; අතිරික්තය '+money(b.overpaid)+' මෙහි ගෙවීමට එකතු කර නැහැ.':'මෙහි පෙන්වන්නේ තහවුරු කිරීමට පෙර ගණනයයි.');
+ $('confirmBillBtn').disabled=!!cannotConfirm(b)||$('billConfigNotice').classList.contains('billing-error');
+ $('settlementActionNote').textContent=!b.closed&&b.superKg>0&&!b.superRate?'⚠️ හොඳ දලු කිලෝවක මිල ඇතුළත් කරන්න.':!b.closed&&!b.valid?'⚠️ මෙම මාසයේ කිලෝවක මිල/ප්‍රවාහන ගාස්තුව පරීක්ෂා කරන්න. මිල නැති නම් මුදල් ගණනය නොවේ.':b.closed?'🔒 '+month+' බිල '+b.confirmedAt?.slice(0,10)+' දින තහවුරු කර ඇත.':(b.overpaid>0?'සැලකිල්ල: ණය ආපසු ගෙවීම් ණයට වඩා වැඩියි; අතිරික්තය '+money(b.overpaid)+' මෙහි ගෙවීමට එකතු කර නැහැ.':'මෙහි පෙන්වන්නේ තහවුරු කිරීමට පෙර ගණනයයි.');
 }
 // Reports tab is deliberately read-only. It never calls save(), edits arrays,
 // updates billing settings, or records a monthly settlement.
@@ -1544,13 +1591,13 @@ function renderReportSheet(){
   const [y,m]=month.split('-').map(Number);
   const days=new Date(y,m,0).getDate();
   const all=sortedSuppliers();
-  const dayTotals=new Map(),personTotals=new Map();
+  const dayTotals=new Map(),dayParts=new Map(),personTotals=new Map();
   for(const l of leaves){
     if(!l.date||String(l.date).slice(0,7)!==month||!person(l.id))continue;
     const kg=Number(l.kg);
     if(!Number.isFinite(kg))continue;
     const dayKey=l.id+'|'+l.date;
-    dayTotals.set(dayKey,(dayTotals.get(dayKey)||0)+kg);
+    dayTotals.set(dayKey,(dayTotals.get(dayKey)||0)+kg);addLeafPart(dayParts,dayKey,l);
     personTotals.set(l.id,(personTotals.get(l.id)||0)+kg);
   }
   const dailySums=Array(days).fill(0);
@@ -1567,7 +1614,7 @@ function renderReportSheet(){
       const key=p.id+'|'+month+'-'+String(i+1).padStart(2,'0');
       const kg=dayTotals.get(key);
       dailySums[i]=round2(dailySums[i]+(kg??0));
-      return `<td>${kg===undefined?'–':fmtKg(kg)}</td>`;
+      return `<td>${esc(leafPartText(dayParts.get(key),true))}</td>`;
     }).join('');
     return `<tr><td class="report-col-id">${esc(p.id)}</td><td class="report-col-name">${esc(p.name)}</td>${cells}<td class="report-col-total">${fmtKg(gross)}</td><td class="report-col-deduct">${fmtKg(deducted)}</td><td class="report-col-net">${fmtKg(net)}</td></tr>`;
   }).join(''):`<tr><td colspan="${days+5}" style="text-align:center">සැපයුම්කරුවන් ලියාපදිංචි කර නැහැ.</td></tr>`;
@@ -1590,10 +1637,12 @@ function renderReportBill(){
  const row=(label,calc,value,cls='')=>`<tr class="${cls}"><td>${esc(label)}</td><td>${esc(calc)}</td><td>${esc(value)}</td></tr>`;
  $('reportBillRows').innerHTML=[
   row('සම්පූර්ණ දලු බර','මාසයේ 01–අවසාන දිනය',kg(b.givenKg)),
+  ...(b.superKg>0?[row('සාමාන්‍ය / Super Leaf බර','වර්ග දෙකේ සැපයූ බර',kg(b.normalKg)+' / '+kg(b.superKg))]:[]),
   row('අඩු කළ බර','බර අඩු කිරීම',kg(b.deductedKg)),
   row('ශුද්ධ දලු බර','සම්පූර්ණ බර − අඩු කළ බර',kg(b.netKg),'report-bill-emphasis'),
   row('කිලෝවක මිල','මාසයට පොදු',hasRate?rupees(b.rate):'මිල සකසා නැහැ'),
-  row('මුළු දලු මුදල','ශුද්ධ බර × කිලෝ මිල',rupees(b.gross),'report-bill-emphasis'),
+  ...(b.superKg>0?[row('Super Leaf කිලෝවක මිල','මාසයට පොදු',rupees(b.superRate??null))]:[]),
+  row('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',rupees(b.gross),'report-bill-emphasis'),
   row('ප්‍රවාහන ගාස්තුව','ශුද්ධ බර අනුව','− '+rupees(b.transportFee)),
   row('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තුව',rupees(b.afterTransport),'report-bill-emphasis'),
   ...DEDUCTION_KEYS.filter(type=>!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>row(DEDUCTION_LABELS[type], 'අදාළ බිලට හිලව් කළ මුදල',rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
@@ -1605,10 +1654,14 @@ function renderReportBill(){
   row('අත්තිකාරම් ලෙස හිලව් කළ කඩ ණය','හිලව් කළ මුදල',rupees(b.offset),'report-bill-emphasis')
  ].join('');
  // Other paper-form deductions remain blank until the user specifies their rules.
- $('reportBillGivenKg').textContent=reportPrintLabel(b.givenKg);
+ const hasSuper=b.superKg>0;
+ $('reportGivenHeading').innerHTML=hasSuper?'සැපයූ දලු බර /<br>Super Leaf බර<br>Kg':'සැපයූ දලු බර<br>Kg';
+ $('reportRateHeading').innerHTML=hasSuper?'1 Kg මිල /<br>Super Leaf 1kg මිල<br>රු.':'1 Kg මිල<br>රු.';
+ $('reportBillGivenKg').textContent=hasSuper?reportPrintLabel(b.normalKg)+' / '+reportPrintLabel(b.superKg):reportPrintLabel(b.givenKg);
+ $('reportBillGivenKg').classList.toggle('super-bill-value',hasSuper);$('reportBillKgRate').classList.toggle('super-bill-value',hasSuper);
  $('reportBillDeductKg').textContent=reportPrintLabel(b.deductedKg);
  $('reportBillNetKg').textContent=reportPrintLabel(b.netKg);
- $('reportBillKgRate').textContent=hasRate?reportPrintLabel(b.rate):'—';
+ $('reportBillKgRate').textContent=hasSuper?(b.rate!=null?reportPrintLabel(b.rate):'—')+' / '+(b.superRate!=null?reportPrintLabel(b.superRate):'—'):(hasRate?reportPrintLabel(b.rate):'—');
  $('reportBillGross').textContent=rupees(b.gross);
  $('reportBillTransportFee').textContent=rupees(b.transportFee);
  $('reportBillFertilizerRows').innerHTML=FERTILIZER_KEYS.filter(k=>Number(b.extraDueByType[k])>0 || Number(b.extraAppliedByType[k])>0).map(k=>
@@ -1628,7 +1681,8 @@ function renderReportBill(){
  const migratedNoTransport=!b.closed && config && !Object.prototype.hasOwnProperty.call(config,'transportRate');
  if(missingRate||migratedNoTransport){
   const info=[];
-  if(missingRate)info.push('මෙම '+month+' මාසයට දලු කිලෝවක මිල ඇතුළත් කර නැහැ. ඒ නිසා මුළු මුදල සහ අවසාන ගෙවීම ගණනය නොවේ.');
+  if(missingRate&&b.superKg>0&&!b.superRate)info.push('හොඳ දලු කිලෝවක මිල ඇතුළත් කර නැහැ.');
+  if(missingRate)info.push('මෙම '+month+' මාසයට අවශ්‍ය දලු මිල සැකසුම් සම්පූර්ණ කර නැහැ. ඒ නිසා මුළු මුදල සහ අවසාන ගෙවීම ගණනය නොවේ.');
   if(migratedNoTransport)info.push('පරණ මාසික සැකසුම්වල ප්‍රවාහන ගාස්තුව ඇතුළත් වී නැහැ. දැන් 0.00 රු./kg ලෙස පෙන්වෙනවා; අදාළ මාසයේ නිවැරදි අගය ඇතුළත් කරන්න.');
   $('reportMissingConfigText').textContent=info.join(' ');
   $('reportBillingConfigHint').hidden=false;
@@ -1905,17 +1959,16 @@ window.addEventListener('afterprint',()=>{
 function updateDashboardGross(){
   const m=today.slice(0,7),cfg=billMonthSetting(m);
   if(!cfg.rate){$('mGross').textContent='මිල සකසා නැහැ';return}
-  const percent=cfg.percent;
   let total=0;
   for(const p of people){
-    const kg=leaves.filter(l=>l.id===p.id&&String(l.date).slice(0,7)===m).reduce((s,l)=>s+(Number(l.kg)||0),0);
-    const deducted=round2(kg*percent/100);
-    total+=round2(round2(Math.max(0,kg-deducted))*cfg.rate);
+    const b=teaValueForMonth(p.id,m,cfg);
+    if(!b.valid){$('mGross').textContent='දලු මිල සකසා නැහැ';return}
+    total+=b.gross;
   }
   $('mGross').textContent=money(round2(total));
 }
 $('settleMonth').addEventListener('change',()=>{loadBillMonthSettings();renderBillPreview();renderCreditPreview();updateDashboardGross()});
-['rate','deductPercent','transportRate'].forEach(id=>$(id).addEventListener('input',updateBillMonthlySetting));
+['rate','deductPercent','transportRate'].forEach(id=>$(id).addEventListener('input',updateBillMonthlySetting));$('superRate').addEventListener('change',()=>{updateBillMonthlySetting();if(monthLocked($('settleMonth').value)&&billMonthSetting($('settleMonth').value).superRate!==null)loadBillMonthSettings()});
 $('settlePerson').addEventListener('change',()=>{
   $('billSupplierSearch').value='';$('billSearchResults').hidden=true;renderBillPreview();
 });
@@ -1976,7 +2029,7 @@ function validBackup(d){
   if('welfareMonthlySettings' in d && (!obj(d.welfareMonthlySettings)||!Object.entries(d.welfareMonthlySettings).every(([month,item])=>welfareValidMonth(month)&&obj(item)&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&Number(item.amount)<=1e9&&(!('note' in item)||typeof item.note==='string'))))return false;
   if('settlements' in d && (!Array.isArray(d.settlements)||!d.settlements.every(s=>obj(s)&&typeof s.month==='string'&&typeof s.supplierId==='string'&&validISODate(s.cutoff)&&validISODate(s.creditStart)&&Number.isFinite(Number(s.offset))&&Number.isFinite(Number(s.debtCarry)))))return false;
   if(!d.people.every(p=>typeof p.id==='string' && typeof p.name==='string'))return false;
-  if(!d.leaves.every(l=>typeof l.id==='string' && typeof l.date==='string' && Number.isFinite(Number(l.kg))))return false;
+  if(!d.leaves.every(l=>typeof l.id==='string' && typeof l.date==='string' && Number.isFinite(Number(l.kg))&&(!('superLeaf' in l)||typeof l.superLeaf==='boolean')))return false;
   if(!d.credits.every(c=>typeof c.id==='string' && typeof c.date==='string' && Number.isFinite(Number(c.amount))))return false;
   return true;
 }

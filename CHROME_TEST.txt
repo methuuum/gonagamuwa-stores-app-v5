@@ -7,4 +7,13 @@ Inline edit update: 0 saves an explicit zero; clear the cell and press Enter to 
 
 Version 5.2.1: larger A3 blank sheet fonts; verify long supplier names and printed readability with dummy records.
 
-Keyboard navigation preview: click a weight cell, type a value, then use Enter (down), Shift+Enter (up), or arrow keys to save and move. Escape cancels. Arrow navigation crosses supplier pages, not month boundaries. Test only on dummy data.
+Keyboard navigation preview: click a weight cell, type a value, then use Enter (right, next day), Shift+Enter (down, next supplier), or arrow keys to save and move. Escape cancels. Arrow navigation crosses supplier pages, not month boundaries. Test only on dummy data.
+
+Super Leaf test instructions:
+- The new switch below the weight field starts OFF and resets OFF after saving a record. Turn it ON to save a Super Leaf entry.
+- Daily grid: Super / Normal, e.g. 20 / 30; super only 20 / –; normal only 30. Enter right, Shift+Enter down. Inline: type 20 / 30, 20 / (super only), 30 (normal only), 0, or clear. Replacing a mixed cell with a single value means normal only; use both sides to retain both grades. Multiple entries of a grade retain the existing individual-edit safeguard.
+- Billing: save the ordinary monthly rate and the Super Leaf monthly rate. Both grades use the existing deduction percentage, with rounding allocated so the combined weight is unchanged. Transport still uses total net weight. Missing Super Leaf rate blocks confirmation of a bill with positive Super Leaf weight; normal-only bills do not need it. A confirmed month with no Super rate allows its initial setting for remaining bills only. Saved bills stay frozen.
+- Final bill shows ordinary / Super Leaf weight and rate in the two existing cells only for suppliers with positive Super Leaf weight. Combined gross appears in the existing total column. Old records without superLeaf:true are normal. JSON/SQLite keys are unchanged. Do not use a previous version to process new mixed-grade bills.
+- Test using dummy records or a COPY of a backup. The Chromium DOM tests used mock storage due to navigation restrictions; Windows installer and physical prints are untested.
+
+Decimal deduction input update: enter 0.056 (not 5.6) to deduct 5.6%. 500 kg gives 28 kg deducted and 472 kg net. Both grades use the same factor; existing percentage storage and confirmed snapshots are retained. Old saved 5.6% appears as 0.056; an old literal 0.056% appears as 0.00056. Range 0–1 inclusive.

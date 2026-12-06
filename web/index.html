@@ -26,7 +26,7 @@
     <div class="v5-startup-emblem"><img src="icon.png" alt="" width="68" height="68"></div>
     <div class="v5-startup-overline">WELCOME TO</div>
     <div class="v5-startup-name">GONAGAMUWA <span>STORES</span></div>
-    <div class="v5-startup-version">VERSION 5.2.2</div>
+    <div class="v5-startup-version">SUPER LEAF · CHROME TEST</div>
     <div class="v5-startup-progress" aria-hidden="true"><span></span></div>
     <div class="v5-startup-caption">Preparing your workspace</div>
   </div>
@@ -130,7 +130,7 @@
           <span class="leaf-match-count" id="leafMatchCount" aria-live="polite"></span>
         </div>
       </div>
-      <div><label for="leafKg">දලු ප්‍රමාණය (කි.ග්‍රෑ.)</label><input type="number" min="0" step=".01" id="leafKg"></div>
+      <div><label for="leafKg">දලු ප්‍රමාණය (කි.ග්‍රෑ.)</label><input type="number" min="0" step=".01" id="leafKg"><label class="super-leaf-toggle" for="leafSuper"><input type="checkbox" id="leafSuper" class="welfare-checkbox" role="switch"><span class="welfare-switch" aria-hidden="true"></span><span>හොඳ දලු (Super Leaf)</span></label></div>
     </div>
     <div class="leaf-actions">
       <button type="button" onclick="addLeaf()">දලු සටහන එක් කරන්න</button>
@@ -148,7 +148,7 @@
       </div>
       <div class="sheet-stat"><strong id="sheetMonthTitle"></strong><small id="sheetMonthSummary"></small></div>
     </div>
-    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය නිල් පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ. දින කොටුවක් Click කර ගණන ලියන්න. ← ↑ ↓ → යතුරු මගින් කොටු අතර යන්න. Enter සුරැක පහළ කොටුවට යයි; Shift + Enter ඉහළට යයි. 0 සුරැකිය හැක; හිස් කර Enter ඔබා සටහන ඉවත් කරන්න. Escape අවලංගු කරයි.</p></div>
+    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය නිල් පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ. හොඳ / සාමාන්‍ය දලු සඳහා 20 / 30 ලෙසත්, හොඳ දලු පමණක් නම් 20 / ලෙසත් ලියන්න. දින කොටුවක් Click කර ගණන ලියන්න. ← ↑ ↓ → යතුරු මගින් කොටු අතර යන්න. Enter සුරැක ඊළඟ දිනයට (දකුණට) යයි; Shift + Enter පහළ සැපයුම්කරුට යයි. 0 සුරැකිය හැක; හිස් කර Enter ඔබා සටහන ඉවත් කරන්න. Escape අවලංගු කරයි.</p></div>
       <div class="sheet-page-controls" id="sheetPaginationTop"></div>
     </div>
     <div class="sheet-tablewrap" role="region" aria-label="මාසික දලු ෂීට් එක" tabindex="0">
@@ -276,15 +276,15 @@
 </section>
 <section id="settle" class="page billing-page">
   <div class="billing-heading">
-    <div><span class="billing-eyebrow"><span class="billing-dot"></span> MONTHLY BILLING</span><h2>බිල්පත් සැකසීම</h2><p>මාසික දලු මිල, අඩු කරන බරේ % සහ ශුද්ධ කිලෝවකට ප්‍රවාහන ගාස්තුව සකස් කර, සැපයුම්කරුගේ ගිණුම බලන්න.</p></div>
+    <div><span class="billing-eyebrow"><span class="billing-dot"></span> MONTHLY BILLING</span><h2>බිල්පත් සැකසීම</h2><p>මාසික දලු මිල, බර අඩු කිරීමේ දශම අගය සහ ශුද්ධ කිලෝවකට ප්‍රවාහන ගාස්තුව සකස් කර, සැපයුම්කරුගේ ගිණුම බලන්න.</p></div>
     <span class="billing-preview-label">🌿 GONAGAMUWA STORES</span>
   </div>
   <div class="panel billing-settings-panel">
     <div class="billing-section-label"><span class="billing-step">01</span><div><h3>මාසික බිල්පත් සැකසුම්</h3><small>මෙම සැකසුම් තෝරාගත් මාසයේ සියලු සැපයුම්කරුවන්ට පොදුවේ අදාළ වේ.</small></div></div>
     <div class="grid billing-config-grid">
       <div><label for="settleMonth">බිල්පත් මාසය</label><input id="settleMonth" type="month"></div>
-      <div><label for="rate">දලු කිලෝවක මිල (රු.)</label><div class="bill-field-affix"><input id="rate" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="උදා: 184.00"><span>රු.</span></div></div>
-      <div><label for="deductPercent">සම්පූර්ණ දලු බරින් අඩු කරන ප්‍රතිශතය</label><div class="bill-field-affix"><input id="deductPercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0"><span>%</span></div></div>
+      <div><label for="rate">දලු කිලෝවක මිල (රු.)</label><div class="bill-field-affix"><input id="rate" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="උදා: 184.00"><span>රු.</span></div><label for="superRate" class="super-rate-label">හොඳ දලු කිලෝවක මිල (රු.)</label><div class="bill-field-affix"><input id="superRate" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="Super Leaf"><span>රු.</span></div></div>
+      <div><label for="deductPercent">දලු බර අඩු කිරීමේ දශම අගය</label><div class="bill-field-affix"><input id="deductPercent" type="number" min="0" max="1" step="any" inputmode="decimal" value="0" placeholder="0.056" aria-describedby="deductFactorHelp"><span>×</span></div><small id="deductFactorHelp" class="billing-note" aria-live="polite">0.056 = 5.6% · 0 සිට 1 දක්වා</small></div>
       <div><label for="transportRate">ප්‍රවාහන ගාස්තුව — ශුද්ධ කිලෝවකට (රු.)</label><div class="bill-field-affix"><input id="transportRate" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="උදා: 3.50" aria-describedby="transportInfo"><span>රු./kg</span></div></div>
           </div>
     <p id="transportInfo" class="billing-note">ප්‍රවාහන ගාස්තුව = <strong>(සම්පූර්ණ දලු බර − % අඩු කළ බර) × රු./kg</strong>. මෙය දලු මුදලෙන් අඩු කර ඉතිරි මුදලෙන් කඩ ණය හිලව් කරයි. අලුත් මාසයක මුල් අගය රු. 3.50/kg; කලින් සුරැකුණු මාස සඳහා අගය වෙනස් කරන්නේ නැහැ.</p>
@@ -417,7 +417,7 @@
     </div>
     <div class="tc-table-scroll">
       <table class="tc-tea-table" aria-label="මාසික තේ දලු බර හා මුදල් වගුව">
-        <thead><tr><th>සැපයූ දලු බර<br>Kg</th><th>අඩු කළ බර<br>Kg</th><th>ශුද්ධ බර<br>Kg</th><th>1 Kg මිල<br>රු.</th><th>මුළු මුදල<br>රු. ශත</th></tr></thead>
+        <thead><tr><th id="reportGivenHeading">සැපයූ දලු බර<br>Kg</th><th>අඩු කළ බර<br>Kg</th><th>ශුද්ධ බර<br>Kg</th><th id="reportRateHeading">1 Kg මිල<br>රු.</th><th>මුළු මුදල<br>රු. ශත</th></tr></thead>
         <tbody><tr><td id="reportBillGivenKg">—</td><td id="reportBillDeductKg">—</td><td id="reportBillNetKg">—</td><td id="reportBillKgRate">—</td><td id="reportBillGross">—</td></tr></tbody>
       </table>
     </div>
