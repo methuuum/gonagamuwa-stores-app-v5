@@ -1753,3 +1753,33 @@ body:not(.locked){background:radial-gradient(ellipse at 12% 0%,#b9d5ff66,transpa
 /* Super Leaf switch and conditional bill typography */
 .super-leaf-toggle{display:flex;align-items:center;gap:9px;margin-top:9px;cursor:pointer;font-weight:600;font-size:12px;position:relative}.super-leaf-toggle .welfare-switch{width:40px;height:23px;flex:none}.super-leaf-toggle .welfare-switch:after{width:17px;height:17px;top:2px;left:3px}.super-leaf-toggle .welfare-checkbox:checked+.welfare-switch:after{transform:translateX(16px)}.super-rate-label{margin-top:12px;display:block}.sheet-table .inline-kg.super-cell{font-size:11px;white-space:normal;overflow-wrap:anywhere}.sheet-table .inline-kg-input{max-width:100%;font-size:11px}.leaf-kind-label{font-size:11px;font-weight:700}.tc-tea-table td.super-bill-value{white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.2}
 @media print{body.printing-reports[data-report-kind="bill"] .tc-tea-table td.super-bill-value{white-space:normal!important;overflow-wrap:anywhere!important;font-size:7pt!important;line-height:1.15!important}}
+
+/* Both grades always use the same readable two-part format. */
+.sheet-table .inline-kg[data-grid-kg*="/"]{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+
+/* Compact supplier ledger list — independent of the tea sheet and bill styles. */
+.ledger-list{border:1px solid var(--lg-stroke);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.ledger-list-heading,.ledger-list-item{display:grid;grid-template-columns:minmax(46px,70px) minmax(0,1fr) minmax(95px,150px);gap:12px;align-items:center;padding:12px 16px}
+.ledger-list-heading{background:var(--light);font-weight:800;font-size:12px;color:var(--muted)}
+.ledger-list-heading>span:last-child,.ledger-list-amount{text-align:right}
+.ledger-list-rows{list-style:none;margin:0;padding:0}
+.ledger-list-item{background:var(--surface);border-top:1px solid var(--lg-stroke);font-size:14px;break-inside:avoid}
+.ledger-list-item:nth-child(even){background:var(--lg-table-even)}
+.ledger-list-id{font-weight:700;overflow-wrap:anywhere}
+.ledger-list-person{min-width:0;overflow-wrap:anywhere}
+.ledger-list-dates{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px;font-size:11px;color:var(--muted)}
+.ledger-list-date{white-space:nowrap}
+.ledger-list-amount{color:var(--green);overflow-wrap:anywhere}
+.ledger-list-total{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--light);border-top:1px solid var(--lg-stroke);font-weight:800;break-inside:avoid}
+.ledger-list-empty{text-align:center;padding:28px 12px;color:var(--muted)}
+@page report-ledger-list-print{size:A4 portrait;margin:12mm}
+@media print{
+ body.printing-reports[data-report-kind="ledger"] #reportLedgerPreview{page:report-ledger-list-print!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list{border:1px solid #aaa!important;border-radius:0!important;overflow:visible!important;color:#111!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list-heading,body.printing-reports[data-report-kind="ledger"] .ledger-list-item{grid-template-columns:16mm minmax(0,1fr) 35mm;gap:3mm;padding:2.5mm 3mm;font-size:11pt!important;color:#111!important;background:#fff!important;border-color:#bbb!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list-heading,body.printing-reports[data-report-kind="ledger"] .ledger-list-total{background:#edf0f4!important;color:#111!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list-dates{font-size:9pt!important;color:#444!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list-amount,body.printing-reports[data-report-kind="ledger"] .report-ledger-neg{color:#111!important}
+ body.printing-reports[data-report-kind="ledger"] .ledger-list-total{font-size:11pt;padding:3mm}
+ body.printing-reports[data-report-kind="ledger"] #reportLedgerNote{display:block!important}
+}

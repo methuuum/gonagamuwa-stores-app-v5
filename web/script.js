@@ -272,12 +272,12 @@ function addLeafPart(map,key,l){
  part[type]=(part[type]??0)+Number(l.kg);map.set(key,part);
 }
 function leafPartText(part,display=false){
- if(!part)return display?'–':'';
- const f=n=>n===null?(display?'–':''):display?fmtKg(n):String(round2(n));
- return part.super!==null?f(part.super)+' / '+f(part.normal):f(part.normal);
+ if(!part||(part.super==null&&part.normal==null))return display?'-':'';
+ const f=n=>n==null?'-':display?fmtKg(n):String(round2(n));
+ return part.super==null?f(part.normal):f(part.super)+' / '+f(part.normal);
 }
 function parseLeafCell(raw){
- const parts=raw.split('/').map(x=>x.trim());
+ const parts=raw.split('/').map(x=>x.trim()).map(x=>/^[-–—]$/.test(x)?'':x);
  if(parts.length>2||parts.some(x=>x!==''&&(!/^\d+(?:\.\d{1,2})?$|^\.\d{1,2}$/.test(x)||!Number.isFinite(Number(x)))))return null;
  const n=x=>x===''?null:Number(x);
  return parts.length===2?{super:n(parts[0]),normal:n(parts[1])}:{super:null,normal:n(parts[0])};
@@ -839,10 +839,10 @@ function debtAtDate(id,date){
  return round2(Math.max(0,raw-alreadyOffset));
 }
 const FERTILIZER_KEYS=Array.from({length:12},(_,i)=>'fert'+(i+1));
-const DEDUCTION_KEYS=['teaPowder',...FERTILIZER_KEYS,'dolomite','chemicals','bank','welfare'];
+const DEDUCTION_KEYS=['teaPowder',...FERTILIZER_KEYS,'dolomite','chemicals','bank','welfare','seettu'];
 const DEDUCTION_RECORD_TYPES=[...DEDUCTION_KEYS,'fertilizerPlan'];
-const DEDUCTION_LABELS={teaPowder:'තේ කුඩු',...Object.fromEntries(FERTILIZER_KEYS.map((key,i)=>[key,`පොහොර — ${i+1} වාරිකය`])),fertilizerPlan:'පොහොර — වාරික සැලසුම',welfare:'සුභසාධන',dolomite:'ඩොලමයිට්',chemicals:'කෘෂි රසායන',bank:'බැංකු ණය වාරික'};
-const DEDUCTION_TABS={teaPowder:['teaPowder'],fertilizer:[...FERTILIZER_KEYS,'fertilizerPlan'],dolomite:['dolomite'],chemicals:['chemicals'],bank:['bank'],welfare:['welfare']};
+const DEDUCTION_LABELS={teaPowder:'තේ කුඩු',...Object.fromEntries(FERTILIZER_KEYS.map((key,i)=>[key,`පොහොර — ${i+1} වාරිකය`])),fertilizerPlan:'පොහොර — වාරික සැලසුම',welfare:'සුභසාධන',dolomite:'ඩොලමයිට්',chemicals:'කෘෂි රසායන',bank:'බැංකු ණය වාරික',seettu:'සීට්ටු'};
+const DEDUCTION_TABS={teaPowder:['teaPowder'],fertilizer:[...FERTILIZER_KEYS,'fertilizerPlan'],dolomite:['dolomite'],chemicals:['chemicals'],bank:['bank'],welfare:['welfare'],seettu:['seettu']};
 // All new fertilizer purchases are ONE plan with a full price, a start month and
 // the number of installments. No installment is charged in advance. For a total
 // not evenly divisible into cents, only the final installment takes the remainder.
@@ -1436,7 +1436,7 @@ function renderBillPreview(overrides=null){
   billPreviewRow('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',m(b.gross),'bill-accent'),
   billPreviewRow('ප්‍රවාහන ගාස්තු',fmtBill(b.transportRate)+' රු./kg × '+fmtBill(b.netKg)+' kg','− '+m(b.transportFee)),
   billPreviewRow('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තු',m(b.afterTransport),'bill-accent'),
-  ...DEDUCTION_KEYS.filter(type=>!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>type==='welfare'
+  ...DEDUCTION_KEYS.filter(type=>type==='seettu'?Number(b.extraDueByType?.seettu)>0:!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>type==='welfare'
     ? billPreviewRow('සුභසාධන අඩු කිරීම',member?('මාසික පොදු ගාස්තුව: '+money(welfareCharge)):'සාමාජිකයෙක් නොවේ',member?('− '+m(b.extraAppliedTotal===null?null:b.extraAppliedByType.welfare)):'—')
     : billPreviewRow(DEDUCTION_LABELS[type]+' අඩු කිරීම','බිල තහවුරු වනතුරු එකතු වූ මුදල','− '+m(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
   billPreviewRow('ඉදිරියට ගෙනයන අමතර අඩුකිරීම්','දලු මුදල ප්‍රමාණවත් නොවුණොත්',m(b.extraCarryTotal),'bill-soft'),
@@ -1482,17 +1482,17 @@ function renderReportSearch(){
   box.innerHTML=matches.length?matches.map(p=>`<button type="button" role="option" data-report-person="${esc(p.id)}"><span>${esc(p.id)}</span>${esc(p.name)}</button>`).join(''):'<div class="billing-search-no-result">සැපයුම්කරුවෙක් හමු නොවුණා.</div>';
   box.hidden=false;
 }
-// Each report is a separate read-only daily matrix like the tea sheet.
-// Columns show entry date; fertilizer installments / shared welfare belong to
-// a calendar month, so their monthly due amount appears under day 01.
+// Read-only monthly supplier lists preserve the existing daily ledger aggregation.
+// Scheduled fertilizer and welfare dues are represented on day 01.
 const REPORT_LEDGER_TYPES={
  credit:{title:'කඩ ණය',file:'Shop_Credit',note:'ණය දීම සහ ණය සංශෝධන ධන (+) අගයන් ලෙසත්, මුදල් ආපසු ගෙවීම් ඍණ (−) අගයන් ලෙසත් පෙන්වයි. මෙය මාසයේ සටහන් වූ ශුද්ධ ණය වෙනසයි; බිලෙන් හිලව් වූ ණය හෝ සමස්ත හිඟ ශේෂය නොවේ.'},
  teaPowder:{title:'තේ කුඩු',file:'Tea_Powder',note:'මෙම මාසයේ දින අනුව සටහන් කළ තේ කුඩු අඩුකිරීම්. බිලෙන් සැබෑවටම හිලව් කළ මුදල නොව සටහන් කළ මුදල පෙන්වයි.'},
- fertilizer:{title:'පොහොර',file:'Fertilizer',note:'අදාළ මාසයට නියමිත ස්වයංක්‍රීය පොහොර වාරිකය 01 තීරුවේ පෙන්වයි. පරණ අතින් දැමූ වාරික ඒවා සටහන් වූ දිනයේ පෙන්වයි. මෙය නියමිත වාරික මුදලයි; හිලව් නොවූ හිඟ ශේෂය හෝ ගෙවූ මුදල නොවේ.'},
+ fertilizer:{title:'පොහොර',file:'Fertilizer',note:'අදාළ මාසයට නියමිත ස්වයංක්‍රීය පොහොර වාරිකය 01 දිනය යටතේ පෙන්වයි. පරණ අතින් දැමූ වාරික ඒවා සටහන් වූ දිනයේ පෙන්වයි. මෙය නියමිත වාරික මුදලයි; හිලව් නොවූ හිඟ ශේෂය හෝ ගෙවූ මුදල නොවේ.'},
  dolomite:{title:'ඩොලමයිට්',file:'Dolomite',note:'ඩොලමයිට් අඩුකිරීම් සටහන් කළ දිනය අනුව පෙන්වයි; තහවුරු කළ බිලේ හිලව් වූ මුදලට වඩා වෙනස් විය හැක.'},
  chemicals:{title:'කෘෂි රසායන',file:'Agricultural_Chemicals',note:'කෘෂි රසායන අඩුකිරීම් සටහන් කළ දිනය අනුව පෙන්වයි; තහවුරු කළ බිලේ හිලව් වූ මුදලට වඩා වෙනස් විය හැක.'},
  bank:{title:'බැංකු ණය වාරික',file:'Bank_Installments',note:'බැංකු ණය වාරික අඩුකිරීම් සටහන් කළ දිනය අනුව පෙන්වයි; තහවුරු කළ බිලේ හිලව් වූ මුදලට වඩා වෙනස් විය හැක.'},
- welfare:{title:'සුභසාධන',file:'Welfare',note:'එම මාසයට සකස් කළ පොදු සුභසාධන ගාස්තුව සාමාජිකයන්ට පමණක් 01 තීරුවේ පෙන්වයි. තහවුරු කළ බිල්පත් සඳහා එම බිලේ සුරැකි මුදල භාවිත කරයි. පැරණි තනි-පුද්ගල සුභසාධන සටහන් මෙහි නැවත අය නොකරයි.'}
+ seettu:{title:'සීට්ටු',file:'Seettu',note:'සීට්ටු අඩුකිරීම් සටහන් කළ දිනය අනුව පෙන්වයි; තහවුරු කළ බිලේ හිලව් වූ මුදලට වඩා වෙනස් විය හැක.'},
+ welfare:{title:'සුභසාධන',file:'Welfare',note:'එම මාසයට සකස් කළ පොදු සුභසාධන ගාස්තුව සාමාජිකයන්ට පමණක් 01 දිනය යටතේ පෙන්වයි. තහවුරු කළ බිල්පත් සඳහා එම බිලේ සුරැකි මුදල භාවිත කරයි. පැරණි තනි-පුද්ගල සුභසාධන සටහන් මෙහි නැවත අය නොකරයි.'}
 };
 function reportLedgerEntries(month,category){
  const out=new Map(),monthStart=month+'-01';
@@ -1546,28 +1546,27 @@ function ledgerCurrencyCell(cents){
 function renderReportLedger(){
  const month=reportState.month,cat=reportState.ledgerType;
  const config=REPORT_LEDGER_TYPES[cat]||REPORT_LEDGER_TYPES.credit;
- const [y,m]=month.split('-').map(Number),days=new Date(y,m,0).getDate();
  const q=$('reportLedgerSearch').value.trim().toLocaleLowerCase();
- const visible=sortedSuppliers().filter(p=>p.id.toLocaleLowerCase().includes(q)||p.name.toLocaleLowerCase().includes(q));
- const data=reportLedgerEntries(month,cat),colSums=Array(days).fill(0);
- let grandCents=0,nonzero=0;
+ const data=reportLedgerEntries(month,cat),bySupplier=new Map();
+ for(const [key,cents] of data){
+  const split=key.lastIndexOf('|'),id=key.slice(0,split),date=key.slice(split+1);
+  if(!bySupplier.has(id))bySupplier.set(id,[]);
+  bySupplier.get(id).push({date,cents});
+ }
+ const visible=sortedSuppliers().filter(p=>bySupplier.has(p.id)&&(p.id.toLocaleLowerCase().includes(q)||p.name.toLocaleLowerCase().includes(q)));
+ let grandCents=0;
+ const amount=cents=>Number(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('reportLedgerTitle').textContent=config.title+' වාර්තාව';
  $('reportLedgerMonthTitle').textContent=reportMonthHeading(month);
  $('reportLedgerNote').textContent=config.note;
- $('reportLedgerHead').innerHTML='<tr><th class="report-col-id" scope="col">ID</th><th class="report-col-name" scope="col">නම</th>'+Array.from({length:days},(_,i)=>`<th scope="col">${String(i+1).padStart(2,'0')}</th>`).join('')+'<th class="report-col-total" scope="col">එකතුව (රු.)</th></tr>';
  $('reportLedgerRows').innerHTML=visible.length?visible.map(p=>{
-  let total=0;
-  const cells=Array.from({length:days},(_,i)=>{
-   const key=p.id+'|'+month+'-'+String(i+1).padStart(2,'0');
-   const cents=data.get(key)||0;
-   colSums[i]+=cents;total+=cents;
-   return `<td${cents<0?' class="report-ledger-neg"':''}>${ledgerCurrencyCell(cents)}</td>`;
-  }).join('');
-  grandCents+=total;if(total)nonzero++;
-  return `<tr class="report-ledger-person-row"><td class="report-col-id">${esc(p.id)}</td><td class="report-col-name">${esc(p.name)}</td>${cells}<td class="report-col-total${total<0?' report-ledger-neg':''}">${ledgerCurrencyCell(total)}</td></tr>`;
- }).join(''):`<tr><td colspan="${days+3}" style="text-align:center">${people.length?'සෙවුමට ගැළපෙන සැපයුම්කරුවන් නැහැ.':'සැපයුම්කරුවන් ලියාපදිංචි කර නැහැ.'}</td></tr>`;
- if(visible.length)$('reportLedgerRows').insertAdjacentHTML('beforeend','<tr class="report-ledger-grand-total"><td class="report-col-id">∑</td><td class="report-col-name">මුළු එකතුව</td>'+colSums.map(c=>`<td${c<0?' class="report-ledger-neg"':''}>${ledgerCurrencyCell(c)}</td>`).join('')+`<td class="report-col-total${grandCents<0?' report-ledger-neg':''}">${ledgerCurrencyCell(grandCents)}</td></tr>`);
- $('reportLedgerSummary').textContent=`සැපයුම්කරුවන් ${visible.length} / ${people.length} · ගනුදෙනු ඇති ${nonzero} · මාසික එකතුව ${grandCents<0?'−':''}${money(Math.abs(grandCents)/100)}`;
+  const entries=bySupplier.get(p.id).sort((a,b)=>a.date.localeCompare(b.date));
+  const total=entries.reduce((sum,e)=>sum+e.cents,0);grandCents+=total;
+  const details=entries.map(e=>`<span class="ledger-list-date">${esc(e.date.slice(-2))}: <span${e.cents<0?' class="report-ledger-neg"':''}>${amount(e.cents)}</span></span>`).join('');
+  return `<li class="ledger-list-item"><span class="ledger-list-id">${esc(p.id)}</span><div class="ledger-list-person"><strong>${esc(p.name)}</strong><div class="ledger-list-dates">${details}</div></div><strong class="ledger-list-amount${total<0?' report-ledger-neg':''}">${amount(total)}</strong></li>`;
+ }).join(''):'<li class="ledger-list-empty">මෙම මාසයට ගැළපෙන ගනුදෙනු නැහැ.</li>';
+ $('reportLedgerGrandTotal').textContent=amount(grandCents);
+ $('reportLedgerSummary').textContent=`ගනුදෙනු ඇති සැපයුම්කරුවන් ${visible.length} / ${people.length} · මාසික එකතුව ${grandCents<0?'−':''}${money(Math.abs(grandCents)/100)}`;
  document.querySelectorAll('[data-ledger-type]').forEach(btn=>{
   const active=btn.dataset.ledgerType===cat;
   btn.classList.toggle('is-active',active);btn.setAttribute('aria-pressed',String(active));
@@ -1628,7 +1627,7 @@ function renderReportBill(){
  const p=person(reportState.personId),month=reportState.month;
  const archived=confirmedBill(reportState.personId,month);
  if(!p&&!archived)return;
- const b=archived||computeBill(p.id,month),hasRate=b.gross!==null;
+ const b=computeBill(reportState.personId,month),hasRate=b.gross!==null;
  $('reportBillMonthTitle').textContent=reportMonthHeading(month);
  $('reportBillSupplierId').textContent=b.supplierId;
  $('reportBillSupplierName').textContent=b.closed?(b.supplierName||p?.name||b.supplierId):(p?.name||b.supplierId);
@@ -1645,7 +1644,7 @@ function renderReportBill(){
   row('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',rupees(b.gross),'report-bill-emphasis'),
   row('ප්‍රවාහන ගාස්තුව','ශුද්ධ බර අනුව','− '+rupees(b.transportFee)),
   row('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තුව',rupees(b.afterTransport),'report-bill-emphasis'),
-  ...DEDUCTION_KEYS.filter(type=>!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>row(DEDUCTION_LABELS[type], 'අදාළ බිලට හිලව් කළ මුදල',rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
+  ...DEDUCTION_KEYS.filter(type=>type==='seettu'?Number(b.extraDueByType?.seettu)>0:!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>row(DEDUCTION_LABELS[type], 'අදාළ බිලට හිලව් කළ මුදල',rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
   row('ඊළඟ බිලට අමතර අඩුකිරීම් ඉතිරිය','ප්‍රමාණවත් මුදලක් නොමැති නම්',rupees(b.extraCarryTotal)),
   row('ඉදිරියට ගෙන ආ ණය','පෙර තහවුරු කළ / මුල් ශේෂය',rupees(b.openingDebt)),
   row('බිල් කාලයේ කඩ ණය','ගිණුම් සටහන් අනුව',rupees(b.newDebt)),
@@ -1666,6 +1665,7 @@ function renderReportBill(){
  $('reportBillTransportFee').textContent=rupees(b.transportFee);
  $('reportBillFertilizerRows').innerHTML=FERTILIZER_KEYS.filter(k=>Number(b.extraDueByType[k])>0 || Number(b.extraAppliedByType[k])>0).map(k=>
   `<tr><td>${esc(DEDUCTION_LABELS[k])}</td><td>${esc(rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[k]))}</td></tr>`).join('');
+ $('reportBillSeettuRows').innerHTML=Number(b.extraAppliedByType?.seettu)>0?`<tr class="tc-seettu-row"><td>සීට්ටු</td><td>${esc(rupees(b.extraAppliedByType.seettu))}</td></tr>`:'';
  $('reportBillKnownDeductions').textContent=rupees(b.gross===null?null:round2(b.transportFee+b.extraAppliedTotal+b.offset));
  for(const [key,target] of [['teaPowder','reportBillTeaPowder'],['dolomite','reportBillDolomite'],['chemicals','reportBillChemicals'],['bank','reportBillBank']])$(target).textContent=rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[key]);
  $('reportBillWelfare').textContent=(b.closed?b.welfareMemberAtBill:person(b.supplierId)?.welfareMember) && Number(b.extraAppliedByType.welfare||0)>0 ?rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType.welfare):'';

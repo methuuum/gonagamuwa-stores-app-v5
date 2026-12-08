@@ -1,4 +1,4 @@
-# ගෝනගමුව ස්ටෝර්ස් v5.3.0 — Super Leaf Edition
+# ගෝනගමුව ස්ටෝර්ස් v5.3.1 — Seettu and Report List Update
 
 - A3 හිස් දලු ෂීට් එකේ අකුරු විශාල කර ඇත. කොටු ප්‍රමාණ, පිටු සැකසුම සහ පිටුවකට සැපයුම්කරුවන් 50 එලෙසම තබා ඇත. දිග නම් සඳහා අකුරු ප්‍රමාණය ස්වයංක්‍රීයව ගළපයි.
 - දලු ෂීට් එක ඇතුළේම ගණන් ලියන්න සහ වෙනස් කරන්න පුළුවන්. Arrow keys = සුරැක කොටු අතර යන්න; Enter = සුරැක දකුණට; Shift+Enter = පහළට; Escape = Cancel.
@@ -9,7 +9,11 @@
 - හොඳ දලු switch එක, වෙනම මිල, මිශ්‍ර දලු සටහන් සහ බිල්පත්.
 - බර අඩු කිරීමේ දශම ගුණකය 0.056 = 5.6%; පැරණි ප්‍රතිශත දත්ත වෙනස් නොවේ.
 
-පරණ දත්ත Backup කරගන්න. ZIP එකේ සියලු files පරණ v5 GitHub repository එකේ root එකට upload කර main වෙත commit කරන්න. v5.3.0 tag එක push කරන්න. Actions workflow එක Windows EXE එක build කර මෙම අනුවාදය Public Release ලෙස publish කරයි. Manual Run workflow එකෙන් artifact එක පමණක් ලැබේ.
+- සීට්ටු අඩුකිරීම් සහ අදාළ බිල්පත්වල පමණක් සීට්ටු පේළිය.
+- ණය සහ අඩුකිරීම් වාර්තා ලැයිස්තුවක් ලෙස සහ A4 මුද්‍රණය.
+- සාමාන්‍ය දලු ගණන පමණක්; හොඳ දලු සඳහා හොඳ / සාමාන්‍ය ලෙස පෙන්වයි.
+
+පරණ දත්ත Backup කරගන්න. ZIP එකේ සියලු files පරණ v5 GitHub repository එකේ root එකට upload කර main වෙත commit කරන්න. v5.3.1 tag එක push කරන්න. Actions workflow එක Windows EXE එක build කර මෙම අනුවාදය Public Release ලෙස publish කරයි. Manual Run workflow එකෙන් artifact එක පමණක් ලැබේ.
 
 Windows build සහ upgrade පරීක්ෂාව තවම සිදු කර නැත.
 

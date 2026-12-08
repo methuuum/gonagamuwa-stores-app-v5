@@ -26,7 +26,7 @@
     <div class="v5-startup-emblem"><img src="icon.png" alt="" width="68" height="68"></div>
     <div class="v5-startup-overline">WELCOME TO</div>
     <div class="v5-startup-name">GONAGAMUWA <span>STORES</span></div>
-    <div class="v5-startup-version">SUPER LEAF · CHROME TEST</div>
+    <div class="v5-startup-version">SUPER LEAF · SEETTU · V5.3.1</div>
     <div class="v5-startup-progress" aria-hidden="true"><span></span></div>
     <div class="v5-startup-caption">Preparing your workspace</div>
   </div>
@@ -148,7 +148,7 @@
       </div>
       <div class="sheet-stat"><strong id="sheetMonthTitle"></strong><small id="sheetMonthSummary"></small></div>
     </div>
-    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය නිල් පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ. හොඳ / සාමාන්‍ය දලු සඳහා 20 / 30 ලෙසත්, හොඳ දලු පමණක් නම් 20 / ලෙසත් ලියන්න. දින කොටුවක් Click කර ගණන ලියන්න. ← ↑ ↓ → යතුරු මගින් කොටු අතර යන්න. Enter සුරැක ඊළඟ දිනයට (දකුණට) යයි; Shift + Enter පහළ සැපයුම්කරුට යයි. 0 සුරැකිය හැක; හිස් කර Enter ඔබා සටහන ඉවත් කරන්න. Escape අවලංගු කරයි.</p></div>
+    <div class="sheet-heading"><div><h3>මාසික දලු ෂීට් එක</h3><p class="note">වම් පැත්තේ ID සහ නම · තෝරාගත් කෙනාගේ පේළිය නිල් පාටින් · අද දිනය නිල් පාටින්. වගුවේ දින 01–31 එම පිළිවෙළටම තියෙනවා. මේ මාසය තෝරලා තිබුණොත් අද දවසේ මුල් තීරුව “එකතුව” ළඟට පෙනෙන තුරු වගුව ඉබේම පැත්තට Scroll වෙනවා. අමතර අද තීරුවක් නැහැ. හොඳ / සාමාන්‍ය දලු සඳහා 20 / 30 ලෙසත්, හොඳ දලු පමණක් නම් 20 / - ලෙසත්, සාමාන්‍ය දලු පමණක් නම් 30 ලෙසත් ලියන්න. දින කොටුවක් Click කර ගණන ලියන්න. ← ↑ ↓ → යතුරු මගින් කොටු අතර යන්න. Enter සුරැක ඊළඟ දිනයට (දකුණට) යයි; Shift + Enter පහළ සැපයුම්කරුට යයි. 0 සුරැකිය හැක; හිස් කර Enter ඔබා සටහන ඉවත් කරන්න. Escape අවලංගු කරයි.</p></div>
       <div class="sheet-page-controls" id="sheetPaginationTop"></div>
     </div>
     <div class="sheet-tablewrap" role="region" aria-label="මාසික දලු ෂීට් එක" tabindex="0">
@@ -209,6 +209,7 @@
     <button type="button" class="deduction-tab" data-deduction-type="dolomite" role="tab" aria-selected="false">◈ ඩොලමයිට්</button>
     <button type="button" class="deduction-tab" data-deduction-type="chemicals" role="tab" aria-selected="false">✳ කෘෂි රසායන</button>
     <button type="button" class="deduction-tab" data-deduction-type="bank" role="tab" aria-selected="false">▤ බැංකු ණය වාරික</button>
+    <button type="button" class="deduction-tab" data-deduction-type="seettu" role="tab" aria-selected="false">▤ සීට්ටු</button>
     <button type="button" class="deduction-tab" data-deduction-type="welfare" role="tab" aria-selected="false">💚 සුභසාධන</button>
   </div>
   <div class="panel billing-supplier-panel deduction-select-panel">
@@ -343,9 +344,10 @@
         <button class="report-ledger-type" type="button" data-ledger-type="dolomite" aria-pressed="false">◈ ඩොලමයිට්</button>
         <button class="report-ledger-type" type="button" data-ledger-type="chemicals" aria-pressed="false">🧪 කෘෂි රසායන</button>
         <button class="report-ledger-type" type="button" data-ledger-type="bank" aria-pressed="false">🏦 බැංකු ණය වාරික</button>
+        <button class="report-ledger-type" type="button" data-ledger-type="seettu" aria-pressed="false">▤ සීට්ටු</button>
         <button class="report-ledger-type" type="button" data-ledger-type="welfare" aria-pressed="false">💚 සුභසාධන</button>
       </div>
-      <div class="report-ledger-search-row"><label for="reportLedgerSearch">🔎 සැපයුම්කරු ID / නම</label><input id="reportLedgerSearch" type="search" placeholder="නම හෝ ID එකක් සොයන්න (හිස් නම් සියලු දෙනා)" autocomplete="off"></div>
+      <div class="report-ledger-search-row"><label for="reportLedgerSearch">🔎 සැපයුම්කරු ID / නම</label><input id="reportLedgerSearch" type="search" placeholder="නම හෝ ID එකක් සොයන්න" autocomplete="off"></div>
     </div>
     <div class="report-filters">
       <div class="report-month-wrap"><label for="reportMonth">පෙන්වන මාසය</label><input type="month" id="reportMonth"></div>
@@ -391,8 +393,10 @@
   <article id="reportLedgerPreview" class="panel report-paper report-sheet-paper report-ledger-paper" aria-label="ණය හා අඩුකිරීම් මාසික වාර්තාව" hidden>
     <div class="report-paper-header"><div><span class="report-paper-kicker">GONAGAMUWA STORES</span><h3>ගෝනගමුව ස්ටෝර්ස්</h3><p><strong id="reportLedgerTitle">කඩ ණය</strong> — <strong id="reportLedgerMonthTitle"></strong></p></div><span class="report-copy-tag">මාසික වාර්තාව</span></div>
     <div class="report-paper-subtitle"><span id="reportLedgerSummary"></span><span>මුදල් (රු.)</span></div>
-    <div class="report-sheet-scroll" role="region" aria-label="දිනෙන් දින ණය සහ අඩුකිරීම් සටහන්" tabindex="0">
-      <table class="report-sheet-table report-ledger-table" dir="ltr"><thead id="reportLedgerHead"></thead><tbody id="reportLedgerRows"></tbody></table>
+    <div class="ledger-list" aria-label="මාසික ණය සහ අඩුකිරීම් ලැයිස්තුව">
+      <div class="ledger-list-heading"><span>ID</span><span>සැපයුම්කරු / දින අනුව මුදල්</span><span>එකතුව (රු.)</span></div>
+      <ul id="reportLedgerRows" class="ledger-list-rows" role="list"></ul>
+      <div class="ledger-list-total"><span>මුළු එකතුව (රු.)</span><strong id="reportLedgerGrandTotal">0.00</strong></div>
     </div>
     <p id="reportLedgerNote" class="report-footnote"></p>
   </article>
@@ -437,6 +441,9 @@
           <tr><td>කෘෂි රසායන</td><td id="reportBillChemicals">—</td></tr>
           <tr><td>බැංකු ණය වාරික</td><td id="reportBillBank">—</td></tr>
           <tr><td>වෙනත්</td><td id="reportBillWelfare"></td></tr>
+        </tbody>
+        <tbody id="reportBillSeettuRows"></tbody>
+        <tbody>
           <tr class="tc-total-deductions"><td>අඩු කිරීම් මුළු එකතුව</td><td id="reportBillKnownDeductions">—</td></tr>
         </tbody>
       </table>
