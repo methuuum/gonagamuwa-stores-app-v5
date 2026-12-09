@@ -1,4 +1,4 @@
-# ගෝනගමුව ස්ටෝර්ස් v5.3.1 — Seettu and Report List Update
+# ගෝනගමුව ස්ටෝර්ස් v5.3.2 — Unified Shop Credit Update
 
 - A3 හිස් දලු ෂීට් එකේ අකුරු විශාල කර ඇත. කොටු ප්‍රමාණ, පිටු සැකසුම සහ පිටුවකට සැපයුම්කරුවන් 50 එලෙසම තබා ඇත. දිග නම් සඳහා අකුරු ප්‍රමාණය ස්වයංක්‍රීයව ගළපයි.
 - දලු ෂීට් එක ඇතුළේම ගණන් ලියන්න සහ වෙනස් කරන්න පුළුවන්. Arrow keys = සුරැක කොටු අතර යන්න; Enter = සුරැක දකුණට; Shift+Enter = පහළට; Escape = Cancel.
@@ -13,7 +13,12 @@
 - ණය සහ අඩුකිරීම් වාර්තා ලැයිස්තුවක් ලෙස සහ A4 මුද්‍රණය.
 - සාමාන්‍ය දලු ගණන පමණක්; හොඳ දලු සඳහා හොඳ / සාමාන්‍ය ලෙස පෙන්වයි.
 
-පරණ දත්ත Backup කරගන්න. ZIP එකේ සියලු files පරණ v5 GitHub repository එකේ root එකට upload කර main වෙත commit කරන්න. v5.3.1 tag එක push කරන්න. Actions workflow එක Windows EXE එක build කර මෙම අනුවාදය Public Release ලෙස publish කරයි. Manual Run workflow එකෙන් artifact එක පමණක් ලැබේ.
+- සියලු අය කළ යුතු මුදල් අවසාන බිලේ සම්පූර්ණයෙන් පෙන්වයි.
+- සීට්ටු වාරික 1–36; එක් සටහනකට වෙනම බිල් පේළියක්.
+- හිලව් නොවූ සියලු අඩුකිරීම් ඊළඟ බිලේ කඩ ණයට එකතු වේ.
+- ඉදිරි මුළු ශේෂය එක අගයක් ලෙස පෙන්වයි.
+
+පරණ දත්ත Backup කරගන්න. ZIP එකේ සියලු files පරණ v5 GitHub repository එකේ root එකට upload කර main වෙත commit කරන්න. v5.3.2 tag එක push කරන්න. Actions workflow එක Windows EXE එක build කර මෙම අනුවාදය Public Release ලෙස publish කරයි. Manual Run workflow එකෙන් artifact එක පමණක් ලැබේ.
 
 Windows build සහ upgrade පරීක්ෂාව තවම සිදු කර නැත.
 

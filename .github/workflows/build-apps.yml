@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   windows:
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v') || github.event.head_commit.message == 'Release v5.3.1 - Seettu and Report List Update'
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v') || github.event.head_commit.message == 'Release v5.3.2 - Unified Shop Credit Update'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v5.3.1 - Seettu and Report List Update')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v5.3.2 - Unified Shop Credit Update')
     needs: windows
     runs-on: ubuntu-latest
     permissions:
@@ -43,13 +43,13 @@ jobs:
           path: release-files
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v5.3.1' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v5.3.2' }}
           target_commitish: ${{ github.sha }}
-          draft: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'v5.3.1' }}
+          draft: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'v5.3.2' }}
           prerelease: false
-          name: Gonagamuwa Stores ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v5.3.1' }}
-          make_latest: ${{ (!startsWith(github.ref, 'refs/tags/v') || github.ref_name == 'v5.3.1') && 'true' || 'legacy' }}
-          body_path: RELEASE_5_3_1.md
+          name: Gonagamuwa Stores ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v5.3.2' }}
+          make_latest: ${{ (!startsWith(github.ref, 'refs/tags/v') || github.ref_name == 'v5.3.2') && 'true' || 'legacy' }}
+          body_path: RELEASE_5_3_2.md
           generate_release_notes: true
           files: release-files/*.exe
           fail_on_unmatched_files: true

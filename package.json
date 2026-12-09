@@ -1,8 +1,8 @@
 {
   "name": "gonagamuwa-stores-tauri-offline",
-  "version": "5.3.1",
+  "version": "5.3.2",
   "private": true,
-  "description": "Gonagamuwa Stores v5.3.1 Seettu and Report List Update — Windows offline Tauri SQLite",
+  "description": "Gonagamuwa Stores v5.3.2 Unified Shop Credit Update — Windows offline Tauri SQLite",
   "scripts": {
     "desktop": "tauri dev",
     "build:windows": "tauri build --bundles nsis"

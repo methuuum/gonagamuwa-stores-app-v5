@@ -804,7 +804,7 @@ function previousConfirmed(id,month){
 }
 function confirmedBill(id,month){return settlements.find(s=>s.supplierId===id&&s.month===month)||null}
 function latestConfirmedByDate(id,date){
- return settlements.filter(s=>s.supplierId===id && s.cutoff<=date).sort((a,b)=>b.cutoff.localeCompare(a.cutoff))[0]||null;
+ return settlements.filter(s=>s.supplierId===id && s.cutoff<=date).sort((a,b)=>b.cutoff.localeCompare(a.cutoff)||b.month.localeCompare(a.month))[0]||null;
 }
 function getCreditWindow(id,month){
  const prev=previousConfirmed(id,month),cutoff=localBusinessToday();
@@ -834,9 +834,13 @@ function creditsForBill(id,month,bill=null){
 }
 function sumCredits(id,predicate){return round2(credits.filter(c=>c.id===id&&validISODate(c.date)&&predicate(c.date,c)).reduce((s,c)=>s+signedCredit(c),0))}
 function debtAtDate(id,date){
- const raw=sumCredits(id,d=>d<=date);
- const alreadyOffset=round2(settlements.filter(s=>s.supplierId===id && s.cutoff<=date).reduce((sum,s)=>sum+Number(s.offset||0),0));
- return round2(Math.max(0,raw-alreadyOffset));
+ const prev=latestConfirmedByDate(id,date);
+ if(!prev)return round2(Math.max(0,sumCredits(id,d=>d<=date)));
+ // Use the latest frozen closing balance, not the sum of historical offsets:
+ // unpaid deductions become shop credit once, and same-day later entries stay new.
+ const period={start:prev.cutoff,cutoff:date,prev};
+ const newCredit=sumCredits(id,(_date,c)=>creditInPeriod(c,period));
+ return round2(Math.max(0,billCombinedCarry(prev)+newCredit));
 }
 const FERTILIZER_KEYS=Array.from({length:12},(_,i)=>'fert'+(i+1));
 const DEDUCTION_KEYS=['teaPowder',...FERTILIZER_KEYS,'dolomite','chemicals','bank','welfare','seettu'];
@@ -901,6 +905,33 @@ function teaValueForMonth(id,month,cfg){
  const gross=valid?round2(normalNetKg*rate+superNetKg*superRate):null;
  return {kg,superKg,normalKg,superNetKg,normalNetKg,superRate:cfg.superRate??null,rate,percent,transportRate,valid,deducted,netKg,gross};
 }
+// Seettu is a manually recorded installment, not an automatic monthly plan.
+// Keep a separate frozen line for every entry, even when installment numbers match.
+function seettuNumber(value){return Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=36?Number(value):null}
+function seettuLabel(number){return 'සීට්ටු'+(seettuNumber(number)!==null?' — '+seettuNumber(number)+' වාරිකය':'')}
+function seettuCents(value){return Math.max(0,Math.round((Number(value)||0)*100))}
+function allocateSeettuLines(previous,records,opening,applied){
+ const open=seettuCents(opening);let left=open;
+ const lines=[];
+ for(const line of (Array.isArray(previous?.seettuLines)?previous.seettuLines:[])){
+  const cents=Math.min(left,seettuCents(line.carry));if(!cents)continue;
+  lines.push({installment:seettuNumber(line.installment),due:cents});left-=cents;
+ }
+ // Older snapshots did not record individual installments; do not invent a number.
+ if(left)lines.push({installment:null,due:left});
+ for(const record of records.filter(d=>d.type==='seettu').sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.originalIndex-b.originalIndex)){
+  const cents=seettuCents(record.amount);if(cents)lines.push({installment:seettuNumber(record.seettuInstallment),due:cents});
+ }
+ let funds=seettuCents(applied);
+ return lines.map(line=>{const used=Math.min(funds,line.due);funds-=used;return {installment:line.installment,due:line.due/100,applied:used/100,carry:(line.due-used)/100}});
+}
+function seettuBillLines(b){
+ const due=seettuCents(billDisplayDue(b,'seettu'));
+ if(!due)return [];
+ const lines=Array.isArray(b.seettuLines)?b.seettuLines.filter(l=>seettuCents(l.due)>0):[];
+ if(lines.length&&lines.reduce((sum,l)=>sum+seettuCents(l.due),0)===due)return lines;
+ return [{installment:null,due:due/100,applied: Number(b.extraAppliedByType?.seettu||0),carry:Number(b.extraCarryByType?.seettu||0)}];
+}
 function computeBill(id,month,overrides=null){
  const snapshot=confirmedBill(id,month);
  if(snapshot)return {...snapshot,...deductionSnapshotExtras(snapshot),transportRate:Number(snapshot.transportRate||0),transportFee:Number(snapshot.transportFee||0),
@@ -912,17 +943,18 @@ function computeBill(id,month,overrides=null){
  const period=getCreditWindow(id,month);
  const inPeriod=creditsForBill(id,month);
  const byType=type=>round2(inPeriod.filter(c=>c.type===type).reduce((s,c)=>s+Number(c.amount||0),0));
- const opening=period.prev?round2(Number(period.prev.debtCarry)||0):0;
+ const opening=period.prev?billCombinedCarry(period.prev):0;
  const newDebt=byType('debt'),adjusted=byType('adjust'),repaid=byType('repay');
  const debtBeforeOffset=round2(Math.max(0,opening+newDebt+adjusted-repaid));
  const overpaid=round2(Math.max(0,-(opening+newDebt+adjusted-repaid)));
  // Assign each deduction to THIS bill's actual confirmation window.
  // Priority for scarce funds: transport → other deduction categories (form order) → shop credit.
- // Unpaid category balances are carried forward and never silently written off.
+ // Unpaid category balances are included in the next shop-credit opening balance.
+ // Keep the historical split in snapshots for audit and avoid posting duplicate transactions.
  const isWelfareMember=!!person(id)?.welfareMember;
- const previousExtras=period.prev?.extraCarryByType||{};
- const extraOpeningByType=deduceMoneyMap(previousExtras),extraAddedByType=deductionBlank(),extraDueByType=deductionBlank(),extraAppliedByType=deductionBlank(),extraCarryByType=deductionBlank();
- for(const d of deductionsForBill(id,month))extraAddedByType[d.type]=round2(extraAddedByType[d.type]+Number(d.amount||0));
+ const extraOpeningByType=deductionBlank(),extraAddedByType=deductionBlank(),extraDueByType=deductionBlank(),extraAppliedByType=deductionBlank(),extraCarryByType=deductionBlank();
+ const billDeductions=deductionsForBill(id,month);
+ for(const d of billDeductions)extraAddedByType[d.type]=round2(extraAddedByType[d.type]+Number(d.amount||0));
  // Scheduled monthly fertilizer installments are accrued by MONTH, independently
  // of the credit transaction date window. This also catches months with no bill:
  // missed installments become due on the first subsequently confirmed bill.
@@ -952,7 +984,7 @@ function computeBill(id,month,overrides=null){
  givenKg:kg,superKg,normalKg,superNetKg,normalNetKg,superRate,deductedKg:deducted,netKg,gross,openingDebt:opening,newDebt,adjusted,repaid,
  debtBeforeOffset,offset,payable,debtCarry,overpaid,
  extraOpeningByType,extraAddedByType,extraDueByType,extraAppliedByType,extraCarryByType,
- extraDueTotal,extraAppliedTotal,extraCarryTotal,fertilizerInstallments,welfareMemberAtBill:isWelfareMember,closed:false,valid};
+ extraDueTotal,extraAppliedTotal,extraCarryTotal,unpaidDeductionsToShopCredit:true,fertilizerInstallments,seettuLines:allocateSeettuLines(null,billDeductions,0,extraAppliedByType.seettu),welfareMemberAtBill:isWelfareMember,closed:false,valid};
 }
 // ─── Shared monthly welfare management: no supplier picker, no per-day records ───
 function welfareValidMonth(month){return /^\d{4}-(0[1-9]|1[0-2])$/.test(month)}
@@ -1009,8 +1041,8 @@ let activeDeductionTab='teaPowder';
 function fertilizerConfirmedProgress(id,throughMonth){
  const plans=deductions.map((plan,index)=>({plan,index}))
   .filter(({plan})=>plan.id===id&&fertilizerPlanValid(plan)&&plan.startMonth<=throughMonth);
- const bills=settlements.filter(s=>s.supplierId===id&&s.closed&&s.month<=throughMonth)
-  .sort((a,b)=>a.month.localeCompare(b.month));
+ const allBills=settlements.filter(s=>s.supplierId===id&&s.closed).sort((a,b)=>a.month.localeCompare(b.month));
+ const bills=allBills.filter(s=>s.month<=throughMonth);
  if(!bills.length||!plans.length)return null;
  const obligationsByType=Object.fromEntries(FERTILIZER_KEYS.map(k=>[k,[]]));
  const stateByIndex=new Map();
@@ -1032,11 +1064,14 @@ function fertilizerConfirmedProgress(id,throughMonth){
  });
  for(const key of FERTILIZER_KEYS)obligationsByType[key].sort((a,b)=>
    a.orderDate.localeCompare(b.orderDate)||a.createdAt.localeCompare(b.createdAt)||a.index-b.index);
- // Allocate ONLY actual confirmed bill deductions. Bills confirmed before an
- // obligation was recorded cannot pay it. Full installments count when 100% paid.
- bills.forEach(b=>{
+ // A fertilizer obligation leaves its category when paid OR transferred to shop credit.
+ // For legacy snapshots, only the last old-style balance transfers (not repeated carry).
+ bills.forEach((b,index)=>{
+  const next=allBills[index+1];
+  const transfers=b.unpaidDeductionsToShopCredit===true||!next||next.unpaidDeductionsToShopCredit===true;
   for(const key of FERTILIZER_KEYS){
-   let remainingCents=Math.max(0,Math.round(Number(b.extraAppliedByType?.[key]||0)*100));
+   let remainingCents=Math.max(0,Math.round(Number(b.extraAppliedByType?.[key]||0)*100)+
+    (transfers?Math.round(Number(b.extraCarryByType?.[key]||0)*100):0));
    for(const obligation of obligationsByType[key]){
     if(!remainingCents)break;
     if(obligation.month>b.month)continue;
@@ -1074,7 +1109,7 @@ function renderFertilizerProgress(id,month){
  $('fertilizerProgressRemainingCount').textContent=String(progress.remainingCount);
  $('fertilizerProgressRemainingAmount').textContent=money(progress.remainingCents/100);
  $('fertilizerProgressRows').innerHTML=progress.rows.map(r=>`<tr><td><strong>${esc(reportMonthHeading(r.startMonth))}</strong><small>${r.totalInstallments} වාරික · ${esc(r.note||'පොහොර මිලදී ගැනීම')}</small></td><td>${money(r.totalCents/100)}</td><td>${r.paidCount} / ${r.totalInstallments}</td><td>${money(r.paidCents/100)}</td><td>${r.remainingCount}</td><td><strong>${money(r.remainingCents/100)}</strong></td></tr>`).join('');
- $('fertilizerProgressNote').textContent='ගෙවූ වාරික ලෙස ගණන් ගන්නේ සම්පූර්ණයෙන් හිලව් වූ වාරික පමණයි. කොටසක් හිලව් වුණොත් ඒ මුදල ගෙවූ මුදලට ඇතුළත් වෙනවා; වාරිකය තවම ඉතිරි ලෙස පෙන්වනවා.'+(progress.legacyCount?' පරණ අතින් ඇතුළත් කළ පොහොර වාරික වෙනම සටහන් වන නිසා මෙම නව වාරික සැලසුම් එකතුවට ඇතුළත් නොවේ.':'');
+ $('fertilizerProgressNote').textContent='මෙහි පියවූ / මාරු කළ වාරික ලෙස පෙන්වන්නේ දලු බිලෙන් හිලව් වූ හෝ කඩ ණයට මාරු වූ මුදල්ය. කඩ ණයට මාරු වූ මුදල ගෙවා අවසන් බව මෙයින් අදහස් නොවේ. එය කඩ ණය ශේෂයෙන් අය වේ.'+(progress.legacyCount?' පරණ අතින් ඇතුළත් කළ පොහොර වාරික වෙනම සටහන් වන නිසා මෙම නව වාරික සැලසුම් එකතුවට ඇතුළත් නොවේ.':'');
 }
 function deductionTabTypes(){return DEDUCTION_TABS[activeDeductionTab]||['teaPowder']}
 function fertilizerPlanHint(){
@@ -1114,6 +1149,7 @@ function renderDeductionPreview(){
  const type=deductionTabTypes(),label=deductionTabName();
  $('deductionEntryTitle').textContent=label+' — අලුත් අඩුකිරීම';$('deductionPreviewTitle').textContent=label+' — ගිණුම් සාරාංශය';
  $('deductionInstallmentWrap').hidden=activeDeductionTab!=='fertilizer';
+ $('seettuInstallmentWrap').hidden=activeDeductionTab!=='seettu';
  $('deductionDateWrap').hidden=activeDeductionTab==='fertilizer';
  $('deductionAmountLabel').textContent=activeDeductionTab==='fertilizer'?'පොහොර මුළු වටිනාකම (රු.)':'අඩු කරන මුදල (රු.)';
  $('deductionRecordDateHead').textContent=activeDeductionTab==='fertilizer'?'ආරම්භක මාසය':'දිනය';
@@ -1132,27 +1168,29 @@ function renderDeductionPreview(){
  const row=(name,desc,value)=>billPreviewRow(name,desc,value);
  $('deductionIdentity').textContent=`${p.id} · ${p.name} · ${reportMonthHeading(month)} · ${pStart}`;
  $('deductionStatus').textContent=b.closed?'✓ තහවුරු කළා':'පෙරදසුන / DRAFT';
- $('deductionOpening').textContent=money(opening);$('deductionAdded').textContent=money(added);$('deductionApplied').textContent=applied===null?'බිල් මිල නැහැ':money(applied);
+ $('deductionOpening').textContent=money(opening);$('deductionAdded').textContent=money(added);$('deductionApplied').textContent=money(due);
  $('deductionSummaryRows').innerHTML=[
   row('ඉදිරියට ගෙන ආ ශේෂය','කලින් තහවුරු කළ බිලෙන්',money(opening)),
   row('මෙම බිලට ඇතුළත් කළ '+label,pStart,'+ '+money(added)),
   ...(activeDeductionTab==='fertilizer'?FERTILIZER_KEYS.filter(k=>Number(b.extraDueByType[k])>0).map(k=>row(DEDUCTION_LABELS[k],'මෙම බිලට නියමිත / ඉදිරි ශේෂ',money(b.extraDueByType[k]))):[]),
   row('මුළු අඩු කළ යුතු මුදල','ඉදිරි ශේෂය + අලුත් ගනුදෙනු',money(due)),
-  row('දලු බිලෙන් හිලව්ව',b.closed?'තහවුරු කර ඇත':'තහවුරු කළ පසු සුරැකේ',applied===null?'—':'− '+money(applied)),
-  row('ඊළඟ බිලට ඉතිරි මුදල',b.closed?'තහවුරු කළ ඉතිරිය':'පෙරදසුන පමණයි',carry===null?'—':money(carry))
+  row('දලු බිලෙන් හිලව්ව',b.closed?'තහවුරු කර ඇත':'බිල තහවුරු කළ පසු',b.closed?'− '+money(applied):'—'),
+  row('කඩ ණයට මාරු වන ඉතිරිය',b.closed?'ඊළඟ බිලේ කඩ ණයට':'බිල තහවුරු කළ පසු නියම වේ',b.closed?money(carry):'—')
  ].join('');
  $('deductionPeriodNote').textContent=activeDeductionTab==='fertilizer'?
-  'පොහොර සඳහා මුළු වටිනාකම එක් වරක් සටහන් කරන්න. ආරම්භක මාසයේ සිට වාරික ස්වයංක්‍රීයව බිල්වලට එකතු වේ. මඟහැරුණු මාසවල වාරික ඊළඟ තහවුරු කරන බිලට එකතු වේ. මුදල මදි නම් හිලව් නොවූ ගණන ඉදිරියට යයි.':
-  (b.closed?'✓ මෙම බිල තහවුරු කර ඇත. මේ බිලට අදාළ අඩුකිරීම් අගුළු වැටී ඇත.':'මෙම බිල තහවුරු වන දිනය දක්වා ඇති අඩුකිරීම් එකතු කරයි. බිල තහවුරු කළ පසු හිලව්ව සිදු වී ඉතිරි මුදල ඊළඟ බිලට යයි. අඩුකිරීම් කඩ ණයට පෙර හිලව් කරයි.');
+  'පොහොර සඳහා මුළු වටිනාකම එක් වරක් සටහන් කරන්න. ආරම්භක මාසයේ සිට වාරික ස්වයංක්‍රීයව බිල්වලට එකතු වේ. මඟහැරුණු මාසවල වාරික ඊළඟ තහවුරු කරන බිලට එකතු වේ. මුදල මදි නම් හිලව් නොවූ ගණන ඊළඟ බිලේ කඩ ණයට එකතු වේ.':
+  (b.closed?'✓ මෙම බිල තහවුරු කර ඇත. මේ බිලට අදාළ අඩුකිරීම් අගුළු වැටී ඇත.':'මෙහි පෙන්වන්නේ සම්පූර්ණ අය කළ යුතු මුදලයි. මෙතැනින් දලු මුදල හිලව් කරන්නේ නැහැ. බිල තහවුරු කළ පසු හිලව්ව සුරැකේ. හිලව් නොවූ සියලු අඩුකිරීම් ඊළඟ බිලේ කඩ ණයට එකතු වේ. අලුත් අඩුකිරීම් කඩ ණයට පෙර හිලව් කරයි.');
  const records=activeDeductionTab==='fertilizer'?deductions.map((d,i)=>({...d,originalIndex:i})).filter(d=>d.id===id&&type.includes(d.type)&&((d.type==='fertilizerPlan'&&d.startMonth<=month)||(d.type!=='fertilizerPlan'&&deductionsForBill(id,month,b).some(e=>e.originalIndex===d.originalIndex)))):
   deductionsForBill(id,month,b).filter(d=>type.includes(d.type));
  $('deductionRecordCount').textContent=`(${records.length})`;
- $('deductionRows').innerHTML=records.length?records.slice().reverse().map(d=>`<tr><td>${esc(d.type==='fertilizerPlan'?d.startMonth:d.type==='welfare'?(d.month||d.date.slice(0,7)):d.date)}</td><td>${esc(d.type==='fertilizerPlan'?`පොහොර — ${d.installments} වාරික`:DEDUCTION_LABELS[d.type])}${d.type==='fertilizerPlan'?`<br><small>${esc(d.startMonth)} → ${esc(monthAdd(d.startMonth,Number(d.installments)-1))} · මාසික: ${esc(money(fertilizerInstallmentAmount(d,0)))}</small>`:''}</td><td>${money(d.amount)}</td><td>${esc(d.note||'')}</td><td>${closedDeductionRecord(d)?'<small>තහවුරු කර ඇත</small>':`<button type="button" class="danger" data-deduction-delete="${d.originalIndex}">මකන්න</button>`}</td></tr>`).join(''):'<tr><td colspan="5" class="note" style="text-align:center">මෙම අඩුකිරීම් වර්ගයට සටහන් නැහැ.</td></tr>';
+ $('deductionRows').innerHTML=records.length?records.slice().reverse().map(d=>`<tr><td>${esc(d.type==='fertilizerPlan'?d.startMonth:d.type==='welfare'?(d.month||d.date.slice(0,7)):d.date)}</td><td>${esc(d.type==='fertilizerPlan'?`පොහොර — ${d.installments} වාරික`:d.type==='seettu'?seettuLabel(d.seettuInstallment):DEDUCTION_LABELS[d.type])}${d.type==='fertilizerPlan'?`<br><small>${esc(d.startMonth)} → ${esc(monthAdd(d.startMonth,Number(d.installments)-1))} · මාසික: ${esc(money(fertilizerInstallmentAmount(d,0)))}</small>`:''}</td><td>${money(d.amount)}</td><td>${esc(d.note||'')}</td><td>${closedDeductionRecord(d)?'<small>තහවුරු කර ඇත</small>':`<button type="button" class="danger" data-deduction-delete="${d.originalIndex}">මකන්න</button>`}</td></tr>`).join(''):'<tr><td colspan="5" class="note" style="text-align:center">මෙම අඩුකිරීම් වර්ගයට සටහන් නැහැ.</td></tr>';
 }
 function addDeduction(){
  const id=$('deductionPerson').value,month=$('deductionMonth').value,amount=Number($('deductionAmount').value),date=$('deductionDate').value;
  const fertilizer=activeDeductionTab==='fertilizer';
  const kind=fertilizer?'fertilizerPlan':activeDeductionTab;
+ const seettuInstallment=seettuNumber($('seettuInstallment').value);
+ if(kind==='seettu'&&seettuInstallment===null){alert('සීට්ටු වාරිකය 1 සිට 36 දක්වා තෝරන්න.');return;}
  if(!person(id)){alert('මුලින්ම සැපයුම්කරුවෙක් තෝරන්න.');return}
  if(!welfareValidMonth(month)||month>localBusinessToday().slice(0,7)){alert('වලංගු පසුගිය හෝ වර්තමාන මාසයක් තෝරන්න.');return}
  if(!Number.isFinite(amount)||amount<=0||amount>1e9||(!fertilizer&&(!DEDUCTION_KEYS.includes(kind)||!validISODate(date)||date>localBusinessToday()))){
@@ -1168,9 +1206,10 @@ function addDeduction(){
  }
  const record={id,type:kind,date:fertilizer?month+'-01':date,amount:round2(amount),note:$('deductionNote').value.trim(),createdAt:new Date().toISOString()};
  if(fertilizer){record.startMonth=month;record.installments=count;}
+ if(kind==='seettu')record.seettuInstallment=seettuInstallment;
  deductions.push(record);
  try{save('tea_extra_deductions',deductions)}catch(_){deductions.pop();alert('අඩුකිරීම සුරැකීමට නොහැකි වුණා.');return}
- $('deductionAmount').value='';$('deductionNote').value='';
+ $('deductionAmount').value='';$('deductionNote').value='';$('seettuInstallment').value='';
  render();$('deductionMessage').textContent=fertilizer?`✓ ${money(amount)} පොහොර මුදල ${count} වාරිකවලට සුරැකුණා. ${reportMonthHeading(month)} සිට මාසික වාරිකය පමණක් බිලට එකතු වේ.`:'✓ අඩුකිරීම සුරැකුණා. බිල තහවුරු වනතුරු ගණන් එකතු වේ.';
 }
 $('deductionAddBtn').addEventListener('click',addDeduction);
@@ -1221,7 +1260,7 @@ function confirmSelectedBill(){
  if(!p)return;
  const b=computeBill(p.id,month),err=cannotConfirm(b);
  if(err){alert(err);return}
- const message=`${p.id} — ${p.name}\nදලු මාසය: ${month}\nණය කාලය: ${b.creditStart} සිට ${b.cutoff}\nමුළු දලු මුදල: ${money(b.gross)}\nප්‍රවාහන ගාස්තු (${fmtBill(b.transportRate)} රු./kg): ${money(b.transportFee)}\nප්‍රවාහන ගාස්තුවෙන් පසු: ${money(b.afterTransport)}\nඅනෙකුත් අඩුකිරීම් හිලව්ව: ${money(b.extraAppliedTotal)}\nඅනෙකුත් ඉතිරි අඩුකිරීම්: ${money(b.extraCarryTotal)}\nහිලව් කරන ණය: ${money(b.offset)}\nගෙවිය යුතු මුදල: ${money(b.payable)}\nඉදිරියට ගෙනයන ණය: ${money(b.debtCarry)}\n\nතහවුරු කළ පසු බිල සහ ණය හිලව්ව සුරැකේ. දලු සටහන් පසුව වෙනස් කළත් සුරැකි බිල ස්වයංක්‍රීයව වෙනස් නොවේ. දිගටම යන්නද?`;
+ const message=`${p.id} — ${p.name}\nදලු මාසය: ${month}\nණය කාලය: ${b.creditStart} සිට ${b.cutoff}\nමුළු දලු මුදල: ${money(b.gross)}\nප්‍රවාහන ගාස්තු (${fmtBill(b.transportRate)} රු./kg): ${money(b.transportFee)}\nප්‍රවාහන ගාස්තුවෙන් පසු: ${money(b.afterTransport)}\nඅනෙකුත් අඩුකිරීම් හිලව්ව: ${money(b.extraAppliedTotal)}\nහිලව් කරන ණය: ${money(b.offset)}\nගෙවිය යුතු මුදල: ${money(b.payable)}\nඉදිරියට ගෙන යාමට ඇති මුළු ශේෂය: ${money(billCombinedCarry(b))}\n\nතහවුරු කළ පසු බිල සහ ණය හිලව්ව සුරැකේ. දලු සටහන් පසුව වෙනස් කළත් සුරැකි බිල ස්වයංක්‍රීයව වෙනස් නොවේ. දිගටම යන්නද?`;
  if(!confirm(message))return;
  settlements.push({...b,supplierName:p.name,supplierPhone:p.phone||'',closed:true,confirmedAt:new Date().toISOString(),id:`${month}|${p.id}`});saveSettlements();loadBillMonthSettings();
  reportState.mode='confirmed';reportState.month=month;reportState.personId=p.id;
@@ -1233,7 +1272,7 @@ function confirmAllBills(){
  const month=$('settleMonth').value,cfg=billMonthSetting(month);
  if(cfg.rate===null){alert('පළමුව මාසික කිලෝ මිල සකසන්න.');return}
  const all=sortedSuppliers().filter(p=>!confirmedBill(p.id,month)).map(p=>computeBill(p.id,month));
- const eligible=all.filter(b=>b.givenKg>0||b.debtBeforeOffset>0||DEDUCTION_KEYS.some(k=>k!=='welfare'&&b.extraDueByType[k]>0));
+ const eligible=all.filter(b=>b.givenKg>0||b.debtBeforeOffset>0||DEDUCTION_KEYS.some(k=>b.extraDueByType[k]>0));
  const failures=eligible.filter(b=>cannotConfirm(b));
  if(failures.length){alert('බිල්පත් වසා දැමීමට නොහැක: '+cannotConfirm(failures[0]));return}
  if(!eligible.length){alert('තහවුරු කිරීමට නව බිල්පත් නැහැ.');return}
@@ -1274,7 +1313,7 @@ function renderCreditPreview(){
  const records=creditsForBill(id,month,b);
  $('creditStatOpening').textContent=money(b.openingDebt);
  $('creditStatNew').textContent=money(b.newDebt);
- $('creditStatClosing').textContent=money(b.closed?b.debtCarry:b.debtBeforeOffset);
+ $('creditStatClosing').textContent=money(b.closed?billCombinedCarry(b):b.debtBeforeOffset);
  $('creditSummaryRows').innerHTML=[
   billPreviewRow('ඉදිරියට ගෙන ආ ණය','පෙර තහවුරු කළ බිලෙන් / මුල් ණය ශේෂය',money(b.openingDebt),'bill-soft'),
   billPreviewRow('අදාළ කාලයේ අලුත් ණය',period,'+ '+money(b.newDebt)),
@@ -1282,9 +1321,10 @@ function renderCreditPreview(){
   billPreviewRow('මුදල් ආපසු ගෙවීම්',period,'− '+money(b.repaid)),
   billPreviewRow('බිල් කපන දින ණය ශේෂය','දලු මුදලෙන් අඩු කිරීමට පෙර',money(b.debtBeforeOffset),'bill-soft'),
   billPreviewRow('තහවුරු කළ දලු බිලෙන් හිලව්ව',b.closed?'තහවුරු කළ ගෙවීම':'තවම තහවුරු කර නැහැ','− '+money(b.closed?b.offset:0)),
-  billPreviewRow('ඉදිරියට ගෙන යාමට ඇති ණය',b.closed?'තහවුරු කළ ශේෂය':'තහවුරු කළ පසු නියම වේ',b.closed?money(b.debtCarry):'පෙරදසුන පමණයි','bill-accent')
+  ...(b.closed&&Number(b.extraCarryTotal)>0?[billPreviewRow('කඩ ණයට මාරු කළ අනෙකුත් අඩුකිරීම්','මෙම බිලෙන් හිලව් නොවූ මුදල','+ '+money(b.extraCarryTotal))]:[]),
+  billPreviewRow('ඉදිරියට ගෙන යාමට ඇති ණය',b.closed?'තහවුරු කළ මුළු කඩ ණය':'තහවුරු කළ පසු නියම වේ',b.closed?money(billCombinedCarry(b)):'පෙරදසුන පමණයි','bill-accent')
  ].join('');
- $('creditCarryInfo').textContent=b.closed?'✓ '+month+' බිල්පත තහවුරු කර ඇත. මෙහි ණය හිලව්ව සැබෑ වාර්තාවට සුරැකී ඇත.':'මේ බිල තවම තහවුරු කර නැහැ. ණය කාලය: '+period+'; අද දක්වා ඇති ණය එකතු කර ඇත. මෙම ශේෂයට තවම දලු බිලේ හිලව්ව ඇතුළත් නොවේ.';
+ $('creditCarryInfo').textContent=b.closed?'✓ '+month+' බිල්පත තහවුරු කර ඇත. මෙහි ණය හිලව්ව සුරැකී ඇත. හිලව් නොවූ අඩුකිරීම් ඊළඟ බිලේ කඩ ණයට ඇතුළත් වේ.':'මේ බිල තවම තහවුරු කර නැහැ. ණය කාලය: '+period+'; අද දක්වා ඇති ණය එකතු කර ඇත. මෙම ශේෂයට තවම දලු බිලේ හිලව්ව ඇතුළත් නොවේ.';
  $('creditRecordCount').textContent=`(${records.length})`;
  const labels={debt:'අලුත් ණය',repay:'මුදල් ආපසු ගෙවීම',adjust:'ණය සංශෝධනය'};
  $('creditRows').innerHTML=records.length?records.slice().reverse().map(c=>`<tr><td>${esc(c.date)}</td><td>${labels[c.type]||esc(c.type)}</td><td>${money(c.amount)}</td><td>${esc(c.note||'')}</td><td>${closedCreditRecord(c)?'<small>තහවුරු කර ඇත</small>':`<button type="button" class="danger" data-credit-delete="${c.originalIndex}">මකන්න</button>`}</td></tr>`).join(''):'<tr><td colspan="5" class="credit-no-entries">මෙම ණය කාලයට සටහන් නැහැ.</td></tr>';
@@ -1436,18 +1476,19 @@ function renderBillPreview(overrides=null){
   billPreviewRow('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',m(b.gross),'bill-accent'),
   billPreviewRow('ප්‍රවාහන ගාස්තු',fmtBill(b.transportRate)+' රු./kg × '+fmtBill(b.netKg)+' kg','− '+m(b.transportFee)),
   billPreviewRow('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තු',m(b.afterTransport),'bill-accent'),
-  ...DEDUCTION_KEYS.filter(type=>type==='seettu'?Number(b.extraDueByType?.seettu)>0:!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>type==='welfare'
-    ? billPreviewRow('සුභසාධන අඩු කිරීම',member?('මාසික පොදු ගාස්තුව: '+money(welfareCharge)):'සාමාජිකයෙක් නොවේ',member?('− '+m(b.extraAppliedTotal===null?null:b.extraAppliedByType.welfare)):'—')
-    : billPreviewRow(DEDUCTION_LABELS[type]+' අඩු කිරීම','බිල තහවුරු වනතුරු එකතු වූ මුදල','− '+m(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
-  billPreviewRow('ඉදිරියට ගෙනයන අමතර අඩුකිරීම්','දලු මුදල ප්‍රමාණවත් නොවුණොත්',m(b.extraCarryTotal),'bill-soft'),
+  ...DEDUCTION_KEYS.filter(type=>type!=='seettu'&&(!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0)).map(type=>type==='welfare'
+    ? billPreviewRow('සුභසාධන අඩු කිරීම',member?('මාසික පොදු ගාස්තුව: '+money(welfareCharge)):'සාමාජිකයෙක් නොවේ',welfareDue>0||member?('− '+m(billDisplayDue(b,'welfare'))):'—')
+    : billPreviewRow(DEDUCTION_LABELS[type]+' අඩු කිරීම','සම්පූර්ණ අය කළ යුතු මුදල','− '+m(billDisplayDue(b,type)))),
+  ...seettuBillLines(b).map(l=>billPreviewRow(seettuLabel(l.installment),'සම්පූර්ණ අය කළ යුතු මුදල','− '+m(l.due))),
   billPreviewRow('ඉදිරියට ගෙන ආ ණය','පෙර තහවුරු කළ ශේෂය / මුල් ශේෂය',m(b.openingDebt)),
   billPreviewRow('මෙම ණය කාලයේ අලුත් ණය',b.creditStart+' – '+b.cutoff,'+ '+m(b.newDebt)),
   billPreviewRow('ණය සංශෝධන','ඇතුළත් කළ ගැළපීම්','+ '+m(b.adjusted)),
   billPreviewRow('මුදල් ආපසු ගෙවීම්','ණයෙන් අඩු වේ','− '+m(b.repaid)),
   billPreviewRow('බිල්පතෙන් අඩු කිරීමට පෙර ණය','පෙර ණය + අලුත් ණය − ගෙවීම්',m(b.debtBeforeOffset),'bill-soft'),
+  billPreviewRow('අඩු කිරීම් මුළු එකතුව','ප්‍රවාහන + සියලු අය කළ යුතු මුදල්',m(billDisplayTotal(b)),'bill-soft'),
   billPreviewRow('දලු මුදලෙන් හිලව් කළ ණය',b.closed?'තහවුරු කළා':'තහවුරු කළ පසු පියවේ','− '+m(b.offset),'bill-accent')
  ].join('');
- $('billPayable').textContent=m(b.payable);$('billCarry').textContent=m(b.debtCarry);
+ $('billPayable').textContent=m(b.payable);$('billCarry').textContent=m(billCombinedCarry(b));
  $('confirmBillBtn').disabled=!!cannotConfirm(b)||$('billConfigNotice').classList.contains('billing-error');
  $('settlementActionNote').textContent=!b.closed&&b.superKg>0&&!b.superRate?'⚠️ හොඳ දලු කිලෝවක මිල ඇතුළත් කරන්න.':!b.closed&&!b.valid?'⚠️ මෙම මාසයේ කිලෝවක මිල/ප්‍රවාහන ගාස්තුව පරීක්ෂා කරන්න. මිල නැති නම් මුදල් ගණනය නොවේ.':b.closed?'🔒 '+month+' බිල '+b.confirmedAt?.slice(0,10)+' දින තහවුරු කර ඇත.':(b.overpaid>0?'සැලකිල්ල: ණය ආපසු ගෙවීම් ණයට වඩා වැඩියි; අතිරික්තය '+money(b.overpaid)+' මෙහි ගෙවීමට එකතු කර නැහැ.':'මෙහි පෙන්වන්නේ තහවුරු කිරීමට පෙර ගණනයයි.');
 }
@@ -1623,6 +1664,20 @@ function renderReportSheet(){
     `<td class="report-col-total">${fmtKg(grossTotal)}</td><td class="report-col-deduct">${fmtKg(deductedTotal)}</td><td class="report-col-net">${fmtKg(netTotal)}</td></tr>`);
   $('reportSheetSummary').textContent=`සැපයුම්කරුවන් ${all.length} · මුළු දලු ${fmtBill(grossTotal)} kg · අඩු කළ බර ${fmtBill(deductedTotal)} kg · ශුද්ධ බර ${fmtBill(netTotal)} kg`;
 }
+// Printed bills show the entire amount due, not just the amount covered by tea income.
+// For older snapshots without a due field, reconstruct only from stored applied + carry.
+function billDisplayDue(b,type){
+ const due=Number(b.extraDueByType?.[type]||0);
+ const recorded=round2(Number(b.extraAppliedByType?.[type]||0)+Number(b.extraCarryByType?.[type]||0));
+ return round2(Math.max(0,due,recorded));
+}
+function billDisplayDebt(b){return round2(Math.max(0,Number(b.debtBeforeOffset||0),Number(b.offset||0)+Number(b.debtCarry||0)))}
+// Closing shop-credit balance for the next bill. Preserve historical category breakdowns.
+function billCombinedCarry(b){
+ if(b.debtCarry===null||b.extraCarryTotal===null)return null;
+ return round2(Number(b.debtCarry||0)+Number(b.extraCarryTotal||0));
+}
+function billDisplayTotal(b){return b.gross===null?null:round2(Number(b.transportFee||0)+billDisplayDebt(b)+DEDUCTION_KEYS.reduce((sum,k)=>sum+billDisplayDue(b,k),0))}
 function renderReportBill(){
  const p=person(reportState.personId),month=reportState.month;
  const archived=confirmedBill(reportState.personId,month);
@@ -1644,8 +1699,8 @@ function renderReportBill(){
   row('මුළු දලු මුදල',b.superKg>0?fmtBill(b.normalNetKg)+' × '+(b.rate??'—')+' + '+fmtBill(b.superNetKg)+' × '+(b.superRate??'—'):'ශුද්ධ බර × කිලෝ මිල',rupees(b.gross),'report-bill-emphasis'),
   row('ප්‍රවාහන ගාස්තුව','ශුද්ධ බර අනුව','− '+rupees(b.transportFee)),
   row('ප්‍රවාහන ගාස්තුවෙන් පසු දලු මුදල','මුළු මුදල − ප්‍රවාහන ගාස්තුව',rupees(b.afterTransport),'report-bill-emphasis'),
-  ...DEDUCTION_KEYS.filter(type=>type==='seettu'?Number(b.extraDueByType?.seettu)>0:!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0).map(type=>row(DEDUCTION_LABELS[type], 'අදාළ බිලට හිලව් කළ මුදල',rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[type]))),
-  row('ඊළඟ බිලට අමතර අඩුකිරීම් ඉතිරිය','ප්‍රමාණවත් මුදලක් නොමැති නම්',rupees(b.extraCarryTotal)),
+  ...DEDUCTION_KEYS.filter(type=>type!=='seettu'&&(!FERTILIZER_KEYS.includes(type)||Number(b.extraDueByType[type])>0)).map(type=>row(DEDUCTION_LABELS[type], 'සම්පූර්ණ අය කළ යුතු මුදල',rupees(billDisplayDue(b,type)))),
+  ...seettuBillLines(b).map(l=>row(seettuLabel(l.installment),'සම්පූර්ණ අය කළ යුතු මුදල',rupees(l.due))),
   row('ඉදිරියට ගෙන ආ ණය','පෙර තහවුරු කළ / මුල් ශේෂය',rupees(b.openingDebt)),
   row('බිල් කාලයේ කඩ ණය','ගිණුම් සටහන් අනුව',rupees(b.newDebt)),
   row('ණය සංශෝධන','ගැළපීම්',rupees(b.adjusted)),
@@ -1663,16 +1718,15 @@ function renderReportBill(){
  $('reportBillKgRate').textContent=hasSuper?(b.rate!=null?reportPrintLabel(b.rate):'—')+' / '+(b.superRate!=null?reportPrintLabel(b.superRate):'—'):(hasRate?reportPrintLabel(b.rate):'—');
  $('reportBillGross').textContent=rupees(b.gross);
  $('reportBillTransportFee').textContent=rupees(b.transportFee);
- $('reportBillFertilizerRows').innerHTML=FERTILIZER_KEYS.filter(k=>Number(b.extraDueByType[k])>0 || Number(b.extraAppliedByType[k])>0).map(k=>
-  `<tr><td>${esc(DEDUCTION_LABELS[k])}</td><td>${esc(rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[k]))}</td></tr>`).join('');
- $('reportBillSeettuRows').innerHTML=Number(b.extraAppliedByType?.seettu)>0?`<tr class="tc-seettu-row"><td>සීට්ටු</td><td>${esc(rupees(b.extraAppliedByType.seettu))}</td></tr>`:'';
- $('reportBillKnownDeductions').textContent=rupees(b.gross===null?null:round2(b.transportFee+b.extraAppliedTotal+b.offset));
- for(const [key,target] of [['teaPowder','reportBillTeaPowder'],['dolomite','reportBillDolomite'],['chemicals','reportBillChemicals'],['bank','reportBillBank']])$(target).textContent=rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType[key]);
- $('reportBillWelfare').textContent=(b.closed?b.welfareMemberAtBill:person(b.supplierId)?.welfareMember) && Number(b.extraAppliedByType.welfare||0)>0 ?rupees(b.extraAppliedTotal===null?null:b.extraAppliedByType.welfare):'';
- $('reportBillExtraCarry').textContent=rupees(b.extraCarryTotal);
- $('reportBillDebtAmount').textContent=rupees(b.offset);
+ $('reportBillFertilizerRows').innerHTML=FERTILIZER_KEYS.filter(k=>billDisplayDue(b,k)>0).map(k=>
+  `<tr><td>${esc(DEDUCTION_LABELS[k])}</td><td>${esc(rupees(billDisplayDue(b,k)))}</td></tr>`).join('');
+ $('reportBillSeettuRows').innerHTML=seettuBillLines(b).map(l=>`<tr class="tc-seettu-row"><td>${esc(seettuLabel(l.installment))}</td><td>${esc(rupees(l.due))}</td></tr>`).join('');
+ $('reportBillKnownDeductions').textContent=rupees(billDisplayTotal(b));
+ for(const [key,target] of [['teaPowder','reportBillTeaPowder'],['dolomite','reportBillDolomite'],['chemicals','reportBillChemicals'],['bank','reportBillBank']])$(target).textContent=rupees(billDisplayDue(b,key));
+ $('reportBillWelfare').textContent=billDisplayDue(b,'welfare')>0?rupees(billDisplayDue(b,'welfare')):'';
+ $('reportBillDebtAmount').textContent=rupees(billDisplayDebt(b));
  $('reportBillPayable').textContent=rupees(b.payable);
- $('reportBillCarry').textContent=rupees(b.debtCarry);
+ $('reportBillCarry').textContent=rupees(billCombinedCarry(b));
  $('reportBillMissingRate').hidden=hasRate;
  // Never invent a price or replace a historical transport rate. Explain missing
  // settings instead of leaving unexplained em dashes in the printed preview.
@@ -2024,7 +2078,7 @@ function validBackup(d){
   const obj=item=>item!==null && typeof item==='object' && !Array.isArray(item);
   if(!obj(d))return false;
   if(!['people','leaves','credits'].every(key=>Array.isArray(d[key]) && d[key].every(obj)))return false;
-  if('deductions' in d && (!Array.isArray(d.deductions)||!d.deductions.every(e=>obj(e)&&typeof e.id==='string'&&typeof e.date==='string'&&validISODate(e.date)&&DEDUCTION_RECORD_TYPES.includes(e.type)&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(e.type!=='fertilizerPlan'||fertilizerPlanValid(e)))))return false;
+  if('deductions' in d && (!Array.isArray(d.deductions)||!d.deductions.every(e=>obj(e)&&typeof e.id==='string'&&typeof e.date==='string'&&validISODate(e.date)&&DEDUCTION_RECORD_TYPES.includes(e.type)&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0&&(e.type!=='fertilizerPlan'||fertilizerPlanValid(e))&&(e.type!=='seettu'||!('seettuInstallment' in e)||seettuNumber(e.seettuInstallment)!==null))))return false;
   if('billingSettings' in d && !obj(d.billingSettings))return false;
   if('welfareMonthlySettings' in d && (!obj(d.welfareMonthlySettings)||!Object.entries(d.welfareMonthlySettings).every(([month,item])=>welfareValidMonth(month)&&obj(item)&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&Number(item.amount)<=1e9&&(!('note' in item)||typeof item.note==='string'))))return false;
   if('settlements' in d && (!Array.isArray(d.settlements)||!d.settlements.every(s=>obj(s)&&typeof s.month==='string'&&typeof s.supplierId==='string'&&validISODate(s.cutoff)&&validISODate(s.creditStart)&&Number.isFinite(Number(s.offset))&&Number.isFinite(Number(s.debtCarry)))))return false;

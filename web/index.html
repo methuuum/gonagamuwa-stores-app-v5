@@ -26,7 +26,7 @@
     <div class="v5-startup-emblem"><img src="icon.png" alt="" width="68" height="68"></div>
     <div class="v5-startup-overline">WELCOME TO</div>
     <div class="v5-startup-name">GONAGAMUWA <span>STORES</span></div>
-    <div class="v5-startup-version">SUPER LEAF · SEETTU · V5.3.1</div>
+    <div class="v5-startup-version">SUPER LEAF · SEETTU · V5.3.2</div>
     <div class="v5-startup-progress" aria-hidden="true"><span></span></div>
     <div class="v5-startup-caption">Preparing your workspace</div>
   </div>
@@ -163,7 +163,7 @@
 </section>
 <section id="credit" class="page billing-page credit-page">
   <div class="billing-heading">
-    <div><span class="billing-eyebrow"><span class="billing-dot"></span> SHOP CREDIT LEDGER</span><h2>කඩ ණය කළමනාකරණය</h2><p>බිල තහවුරු කරන දවස දක්වා ඇති ණය ස්වයංක්‍රීයව එකතු වේ. තහවුරු කළ බිලෙන් හිලව් කළ මුදල අඩු වී, ඉන්පසු ලැබෙන ණය ඊළඟ බිලට යයි.</p></div>
+    <div><span class="billing-eyebrow"><span class="billing-dot"></span> SHOP CREDIT LEDGER</span><h2>කඩ ණය කළමනාකරණය</h2><p>බිල තහවුරු කරන දවස දක්වා ඇති ණය ස්වයංක්‍රීයව එකතු වේ. තහවුරු කළ බිලෙන් හිලව් කළ මුදල අඩු වී, හිලව් නොවූ අනෙකුත් අඩුකිරීම්ද කඩ ණයට එකතු වී ඊළඟ බිලට යයි.</p></div>
     <span class="billing-preview-label">🌿 GONAGAMUWA STORES</span>
   </div>
   <div class="panel billing-supplier-panel credit-select-panel">
@@ -248,6 +248,7 @@
       <div class="grid deduction-entry-grid">
         <div id="deductionDateWrap"><label for="deductionDate">ගනුදෙනු දිනය</label><input id="deductionDate" type="date"></div>
         <div id="deductionInstallmentWrap" hidden><label for="deductionInstallment">ගෙවන්න තෝරාගත් වාරික ගණන</label><select id="deductionInstallment"><option value="1">1 වාරිකයක්</option><option value="2">2 වාරික</option><option value="3" selected>3 වාරික</option><option value="4">4 වාරික</option><option value="5">5 වාරික</option><option value="6">6 වාරික</option><option value="7">7 වාරික</option><option value="8">8 වාරික</option><option value="9">9 වාරික</option><option value="10">10 වාරික</option><option value="11">11 වාරික</option><option value="12">12 වාරික</option></select></div>
+        <div id="seettuInstallmentWrap" hidden><label for="seettuInstallment">සීට්ටු වාරිකය</label><select id="seettuInstallment"><option value="">වාරිකය තෝරන්න</option><option value="1">1 වාරිකය</option><option value="2">2 වාරිකය</option><option value="3">3 වාරිකය</option><option value="4">4 වාරිකය</option><option value="5">5 වාරිකය</option><option value="6">6 වාරිකය</option><option value="7">7 වාරිකය</option><option value="8">8 වාරිකය</option><option value="9">9 වාරිකය</option><option value="10">10 වාරිකය</option><option value="11">11 වාරිකය</option><option value="12">12 වාරිකය</option><option value="13">13 වාරිකය</option><option value="14">14 වාරිකය</option><option value="15">15 වාරිකය</option><option value="16">16 වාරිකය</option><option value="17">17 වාරිකය</option><option value="18">18 වාරිකය</option><option value="19">19 වාරිකය</option><option value="20">20 වාරිකය</option><option value="21">21 වාරිකය</option><option value="22">22 වාරිකය</option><option value="23">23 වාරිකය</option><option value="24">24 වාරිකය</option><option value="25">25 වාරිකය</option><option value="26">26 වාරිකය</option><option value="27">27 වාරිකය</option><option value="28">28 වාරිකය</option><option value="29">29 වාරිකය</option><option value="30">30 වාරිකය</option><option value="31">31 වාරිකය</option><option value="32">32 වාරිකය</option><option value="33">33 වාරිකය</option><option value="34">34 වාරිකය</option><option value="35">35 වාරිකය</option><option value="36">36 වාරිකය</option></select></div>
         <div><label for="deductionAmount" id="deductionAmountLabel">අඩු කරන මුදල (රු.)</label><input id="deductionAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
         <div><label for="deductionNote">සටහන</label><input id="deductionNote" placeholder="අවශ්‍ය නම් විස්තරයක්"></div>
       </div>
@@ -256,21 +257,21 @@
     </div>
     <div class="panel billing-preview deduction-preview">
       <div class="billing-preview-header"><div><span class="billing-eyebrow">DEDUCTION PREVIEW</span><h3 id="deductionPreviewTitle">තේ කුඩු — ගිණුම් සාරාංශය</h3><p id="deductionIdentity"></p></div><span id="deductionStatus" class="billing-draft-badge">පෙරදසුන</span></div>
-      <div class="billing-mini-stats deduction-stats"><div><small>ඉදිරියට ගෙන ආ ඉතිරිය</small><strong id="deductionOpening">රු. 0.00</strong></div><div><small>මෙම කාලයේ අඩුකිරීම්</small><strong id="deductionAdded">රු. 0.00</strong></div><div><small>බිලෙන් හිලව්ව / ඉතිරිය</small><strong id="deductionApplied">රු. 0.00</strong></div></div>
+      <div class="billing-mini-stats deduction-stats"><div><small>ඉදිරියට ගෙන ආ ඉතිරිය</small><strong id="deductionOpening">රු. 0.00</strong></div><div><small>මෙම කාලයේ අඩුකිරීම්</small><strong id="deductionAdded">රු. 0.00</strong></div><div><small>මුළු අඩු කළ යුතු මුදල</small><strong id="deductionApplied">රු. 0.00</strong></div></div>
       <div class="billing-table-wrap"><table class="billing-table"><thead><tr><th>විස්තරය</th><th>කාලය</th><th>මුදල</th></tr></thead><tbody id="deductionSummaryRows"></tbody></table></div>
       <div class="credit-carry-note" id="deductionPeriodNote"></div>
       <details class="credit-history" open><summary>අදාළ අඩුකිරීම් සටහන් <span id="deductionRecordCount"></span></summary><div class="tablewrap"><table><thead><tr><th id="deductionRecordDateHead">දිනය</th><th>වර්ගය</th><th id="deductionRecordAmountHead">මුදල</th><th>සටහන</th><th>ක්‍රියාව</th></tr></thead><tbody id="deductionRows"></tbody></table></div></details>
       <section id="fertilizerProgressWrap" class="fertilizer-repayment-panel" hidden aria-labelledby="fertilizerProgressHeading">
-        <div class="fertilizer-repayment-heading"><div><span class="billing-eyebrow">CONFIRMED PAYMENTS</span><h3 id="fertilizerProgressHeading">🌱 පොහොර ගෙවීම් සාරාංශය</h3><p id="fertilizerProgressSubtitle">තහවුරු කළ බිල් මත පදනම් වේ.</p></div><span class="fertilizer-repayment-check">✓ බිල් තහවුරුයි</span></div>
+        <div class="fertilizer-repayment-heading"><div><span class="billing-eyebrow">CONFIRMED SETTLEMENTS</span><h3 id="fertilizerProgressHeading">🌱 පොහොර පියවීම් / මාරු සාරාංශය</h3><p id="fertilizerProgressSubtitle">තහවුරු කළ බිල් මත පදනම් වේ.</p></div><span class="fertilizer-repayment-check">✓ බිල් තහවුරුයි</span></div>
         <div class="fertilizer-repayment-stats">
           <div><small>පොහොර මුළු මුදල</small><strong id="fertilizerProgressTotal">රු. 0.00</strong></div>
-          <div><small>ගෙවූ වාරික ගණන</small><strong id="fertilizerProgressPaidCount">0</strong></div>
-          <div><small>ගෙවූ මුදල</small><strong id="fertilizerProgressPaidAmount">රු. 0.00</strong></div>
-          <div><small>ගෙවීමට ඇති වාරික ගණන</small><strong id="fertilizerProgressRemainingCount">0</strong></div>
-          <div><small>ගෙවීමට ඇති මුදල</small><strong id="fertilizerProgressRemainingAmount">රු. 0.00</strong></div>
+          <div><small>පියවූ / මාරු කළ වාරික</small><strong id="fertilizerProgressPaidCount">0</strong></div>
+          <div><small>පියවූ / මාරු කළ මුදල</small><strong id="fertilizerProgressPaidAmount">රු. 0.00</strong></div>
+          <div><small>පොහොර යටතේ ඉතිරි වාරික</small><strong id="fertilizerProgressRemainingCount">0</strong></div>
+          <div><small>පොහොර යටතේ ඉතිරි මුදල</small><strong id="fertilizerProgressRemainingAmount">රු. 0.00</strong></div>
         </div>
-        <div class="fertilizer-repayment-table-wrap"><table class="fertilizer-repayment-table"><thead><tr><th>පොහොර ගත් මාසය / විස්තරය</th><th>මුළු මුදල</th><th>ගෙවූ වාරික</th><th>ගෙවූ මුදල</th><th>ඉතිරි වාරික</th><th>ඉතිරි මුදල</th></tr></thead><tbody id="fertilizerProgressRows"></tbody></table></div>
-        <p id="fertilizerProgressNote" class="fertilizer-repayment-note">ගෙවූ වාරික ලෙස ගණන් ගන්නේ සම්පූර්ණයෙන් හිලව් වූ වාරික පමණයි. කොටසක් හිලව් වුණොත් එම මුදල ගෙවූ මුදලට ඇතුළත් වෙනවා; වාරිකය තවම ඉතිරි ලෙස පෙන්වනවා.</p>
+        <div class="fertilizer-repayment-table-wrap"><table class="fertilizer-repayment-table"><thead><tr><th>පොහොර ගත් මාසය / විස්තරය</th><th>මුළු මුදල</th><th>පියවූ / මාරු කළ වාරික</th><th>පියවූ / මාරු කළ මුදල</th><th>ඉතිරි වාරික</th><th>ඉතිරි මුදල</th></tr></thead><tbody id="fertilizerProgressRows"></tbody></table></div>
+        <p id="fertilizerProgressNote" class="fertilizer-repayment-note">හිලව් වූ හෝ කඩ ණයට මාරු වූ වාරික මෙහි පෙන්වයි. කඩ ණයට මාරු කළ මුදල තවම ගෙවිය යුතු ණයකි.</p>
       </section>
     </div>
   </div>
@@ -315,7 +316,7 @@
     </div>
     <div id="billWelfareLive" class="bill-welfare-live" role="status" aria-live="polite"><div><strong id="billWelfareStatus">💚 සුභසාධන ගාස්තුව</strong><small id="billWelfareDescription"></small></div><strong id="billWelfareValue">—</strong></div>
     <div class="billing-table-wrap"><table class="billing-table"><thead><tr><th scope="col">විස්තරය</th><th scope="col">ගණනය / අගය</th><th scope="col">ප්‍රමාණය / මුදල</th></tr></thead><tbody id="billPreviewRows"></tbody></table></div>
-    <div class="billing-totals"><div><small>සැපයුම්කරුට ගෙවිය යුතු මුදල</small><strong id="billPayable">—</strong></div><div><small>ණය ඉතිරිවීම (ඇත්නම්)</small><strong id="billCarry">—</strong></div></div>
+    <div class="billing-totals"><div><small>සැපයුම්කරුට ගෙවිය යුතු මුදල</small><strong id="billPayable">—</strong></div><div><small>ඉදිරියට ගෙන යාමට ඇති මුළු ශේෂය (ඇත්නම්)</small><strong id="billCarry">—</strong></div></div>
     <div class="settlement-actions"><button type="button" id="confirmBillBtn">✓ තෝරාගත් බිල තහවුරු කරන්න</button><button type="button" class="secondary" id="confirmAllBillsBtn">මෙම මාසයේ බිල් සියල්ල තහවුරු කරන්න</button><p class="billing-note" id="settlementActionNote" role="status" aria-live="polite"></p></div>
     <p class="billing-note">බිල්පත තහවුරු කිරීමෙන් <b>කඩ ණය සහ අමතර අඩුකිරීම් හිලව්ව එක් වරක් පමණක් සටහන් කරයි.</b> ඉන්පසු කපා අවසන් කළ දිනය දක්වා ණය සටහන් සහ මාසික මිල/%, ප්‍රවාහන ගාස්තුව වෙනස් කළ නොහැක. දලු සටහන් පසුව වෙනස් කළ හැක. එහෙත් තහවුරු කළ බිල සහ ණය හිලව්ව ස්වයංක්‍රීයව වෙනස් නොවේ. අමතර අඩුකිරීම් සහ කඩ ණය හිලව්ව වෙන්ව ගණනය කරයි. කොමිස් තවම ගණනය කර නැහැ. මෙය Offline Browser දත්ත පමණයි.</p>
   </div>
@@ -437,7 +438,7 @@
         <tbody>
           <tr><td>ඩොලමයිට්</td><td id="reportBillDolomite">—</td></tr>
           <tr><td>කොමිස් 1%</td><td class="tc-unset">—</td></tr>
-          <tr class="tc-current-debt"><td>අත්තිකාරම් <small>(හිලව් කළ කඩ ණය)</small></td><td id="reportBillDebtAmount">—</td></tr>
+          <tr class="tc-current-debt"><td>අත්තිකාරම් <small>(අය කළ යුතු කඩ ණය)</small></td><td id="reportBillDebtAmount">—</td></tr>
           <tr><td>කෘෂි රසායන</td><td id="reportBillChemicals">—</td></tr>
           <tr><td>බැංකු ණය වාරික</td><td id="reportBillBank">—</td></tr>
           <tr><td>වෙනත්</td><td id="reportBillWelfare"></td></tr>
@@ -451,8 +452,8 @@
     <details class="tc-credit-details"><summary>වාර්තාගත කඩ ණය ගණන් බලන්න</summary>
       <div class="report-bill-table-wrap"><table class="report-bill-table"><thead><tr><th>විස්තරය</th><th>ගණනය / අගය</th><th>මුදල</th></tr></thead><tbody id="reportBillRows"></tbody></table></div>
     </details>
-    <div class="tc-balance-row"><span>ශේෂය <small>(දැනට ඇතුළත් කළ අඩුකිරීම් අනුව)</small></span><strong id="reportBillPayable">—</strong></div>
-    <div class="tc-carry-row"><span>ඉදිරියට ගෙන යාමට ඇති කඩ ණය <small>(ඇත්නම්)</small></span><strong id="reportBillCarry">—</strong></div><div class="tc-carry-row"><span>ඉදිරියට ගෙන යාමට ඇති අනෙකුත් අඩුකිරීම් <small>(ඇත්නම්)</small></span><strong id="reportBillExtraCarry">—</strong></div>
+    <div class="tc-balance-row"><span>ශේෂය <small>(ඉතිරි ණය පහතින් දක්වා ඇත)</small></span><strong id="reportBillPayable">—</strong></div>
+    <div class="tc-carry-row"><span>ඉදිරියට ගෙන යාමට ඇති මුළු ශේෂය <small>(ඇත්නම්)</small></span><strong id="reportBillCarry">—</strong></div>
     <div class="tc-payment-info"><span>ඉතිරි මුදල් බාර ගැනීම:</span><strong>චෙක්පත් / මුදල්</strong><span class="tc-empty-line" aria-label="ගෙවීම් ක්‍රමය තවම සටහන් කර නැහැ">________________________</span></div>
     <div class="tc-bill-footer"><div><span>දිනය:</span> <strong>—</strong></div><div><span>බිල් අංකය:</span> <strong>—</strong></div></div>
     <div class="tc-printer-credit">Created by Methum TP - 0762465427</div>
